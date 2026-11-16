@@ -1,16 +1,15 @@
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Plus } from "../components/Icons";
-import Mascot from "../components/Mascot";
-import PrimaryButton from "../components/PrimaryButton";
-import JourneyCard from "../components/home/JourneyCard";
-import StreakCard from "../components/home/StreakCard";
-import TabBar from "../components/home/TabBar";
-import TodayStepCard from "../components/home/TodayStepCard";
-import WeekCard from "../components/home/WeekCard";
-import { journey, todayStep, user, week } from "../data/mockData";
-import { colors, shadow } from "../theme";
+import { Plus } from "../../components/Icons";
+import Mascot from "../../components/Mascot";
+import PrimaryButton from "../../components/PrimaryButton";
+import JourneyCard from "../../components/home/JourneyCard";
+import StreakCard from "../../components/home/StreakCard";
+import TodayStepCard from "../../components/home/TodayStepCard";
+import WeekCard from "../../components/home/WeekCard";
+import { journey, todayStep, user, week } from "../../data/mockData";
+import { colors, shadow } from "../../theme";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -38,8 +37,6 @@ export default function HomeScreen() {
       <Pressable style={styles.fab} accessibilityLabel="Add step">
         <Plus size={24} />
       </Pressable>
-
-      <TabBar />
     </View>
   );
 }
@@ -64,7 +61,7 @@ const styles = StyleSheet.create({
   fab: {
     position: "absolute",
     right: 20,
-    bottom: 140,
+    bottom: 44,
     width: 72,
     height: 72,
     borderRadius: 36,

@@ -91,6 +91,40 @@ export function Clock({ color = colors.muted, size = 18 }: IconProps) {
   );
 }
 
+export function Pencil({ color = colors.primary, size = 20 }: IconProps) {
+  const width = size * 0.36;
+  const stroke = Math.max(1.5, size * 0.1);
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      {/* Drawn upright with the tip at the bottom, then tilted so it points bottom-left. */}
+      <View style={{ alignItems: "center", transform: [{ rotate: "45deg" }] }}>
+        <View
+          style={{
+            width,
+            height: size * 0.6,
+            borderWidth: stroke,
+            borderColor: color,
+            borderTopLeftRadius: stroke,
+            borderTopRightRadius: stroke,
+          }}
+        />
+        <View
+          style={{
+            width: 0,
+            height: 0,
+            borderLeftWidth: width / 2,
+            borderRightWidth: width / 2,
+            borderTopWidth: size * 0.26,
+            borderLeftColor: "transparent",
+            borderRightColor: "transparent",
+            borderTopColor: color,
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
 export function ListIcon({ color = colors.text }: IconProps) {
   return (
     <View style={{ gap: 4 }}>
