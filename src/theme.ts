@@ -1,0 +1,29 @@
+export const colors = {
+  background: "#F8F4EE",
+  surface: "#FFFFFF",
+  primary: "#4B3FAE",
+  primarySoft: "#8B7FD6",
+  lavender: "#DAD4F6",
+  lavenderDeep: "#A99BEA",
+  heading: "#2A2160",
+  text: "#1C1A2E",
+  muted: "#6B6878",
+  border: "#ECE6DC",
+  green: "#5BAE84",
+  gold: "#D49A2E",
+};
+
+export const radius = {
+  sm: 12,
+  md: 16,
+  lg: 24,
+  pill: 999,
+};
+
+export const shadow = {
+  shadowColor: "#2A2160",
+  shadowOpacity: 0.06,
+  shadowRadius: 10,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
+};

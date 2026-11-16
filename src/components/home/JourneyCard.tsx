@@ -1,0 +1,117 @@
+import { StyleSheet, Text, View } from "react-native";
+import { colors } from "../../theme";
+import Card from "../Card";
+import Mascot from "../Mascot";
+
+type Props = { milestones: number[]; currentIndex: number; unit: string };
+
+const NODE_ROW_TOP = 44; // space above the track for the mascot / sparkle
+
+export default function JourneyCard({ milestones, currentIndex, unit }: Props) {
+  const count = milestones.length;
+  // Each milestone sits in the centre of an equal-width column.
+  const center = (i: number) => `${((i + 0.5) / count) * 100}%` as const;
+  const goal = milestones[count - 1];
+
+  return (
+    <Card style={styles.card}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Your journey</Text>
+        <Text style={styles.progress}>
+          {milestones[currentIndex]} {unit} of {goal} {unit}
+        </Text>
+      </View>
+
+      <View>
+        {/* Track: grey line across, green line up to the current milestone */}
+        <View style={[styles.track, { left: center(0), right: center(0) }]} />
+        <View
+          style={[
+            styles.track,
+            styles.trackDone,
+            { left: center(0), width: `${(currentIndex / count) * 100}%` as const },
+          ]}
+        />
+
+        <View style={styles.row}>
+          {milestones.map((miles, i) => {
+            const passed = i <= currentIndex;
+            return (
+              <View key={miles} style={styles.column}>
+                <View style={styles.above}>
+                  {i === currentIndex && <Mascot size={40} />}
+                  {i === count - 1 && <Text style={styles.sparkle}>✦</Text>}
+                </View>
+                <Node state={i < currentIndex ? "done" : i === currentIndex ? "current" : "todo"} />
+                <Text style={[styles.label, passed && styles.labelPassed]}>
+                  {miles} {unit}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+function Node({ state }: { state: "done" | "current" | "todo" }) {
+  if (state === "current") {
+    return (
+      <View style={styles.halo}>
+        <View style={[styles.node, { backgroundColor: colors.primary }]} />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.haloSpacer}>
+      <View
+        style={[
+          styles.node,
+          state === "done"
+            ? { backgroundColor: colors.green }
+            : { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 3 },
+        ]}
+      />
+    </View>
+  );
+}
+
+const HALO = 30;
+
+const styles = StyleSheet.create({
+  card: { paddingBottom: 16 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  title: { fontSize: 20, fontWeight: "700", color: colors.heading },
+  progress: { fontSize: 14, fontWeight: "500", color: colors.muted },
+  row: { flexDirection: "row" },
+  column: { flex: 1, alignItems: "center" },
+  above: { height: NODE_ROW_TOP, justifyContent: "flex-end", alignItems: "center" },
+  sparkle: { fontSize: 18, color: colors.primary, marginBottom: 14 },
+  track: {
+    position: "absolute",
+    top: NODE_ROW_TOP + HALO / 2 - 4,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.border,
+  },
+  trackDone: { backgroundColor: colors.green },
+  halo: {
+    width: HALO,
+    height: HALO,
+    borderRadius: HALO / 2,
+    backgroundColor: colors.lavender,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  haloSpacer: { width: HALO, height: HALO, alignItems: "center", justifyContent: "center" },
+  node: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: colors.surface,
+  },
+  label: { fontSize: 14, color: colors.muted, marginTop: 4 },
+  labelPassed: { color: colors.text, fontWeight: "700" },
+});
