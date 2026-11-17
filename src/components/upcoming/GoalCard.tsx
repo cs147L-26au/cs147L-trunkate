@@ -1,0 +1,43 @@
+import { StyleSheet, Text, View } from "react-native";
+import { colors } from "../../theme";
+import Card from "../Card";
+
+type Props = { title: string; due: string; stepsDone: number; stepsTotal: number };
+
+export default function GoalCard({ title, due, stepsDone, stepsTotal }: Props) {
+  const percent = stepsTotal > 0 ? Math.round((stepsDone / stepsTotal) * 100) : 0;
+
+  return (
+    <Card style={styles.card}>
+      <View style={styles.row}>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.small}>{due}</Text>
+      </View>
+
+      <View style={styles.row}>
+        <Text style={styles.small}>
+          {stepsDone} of {stepsTotal} steps complete
+        </Text>
+        <Text style={styles.percent}>{percent}%</Text>
+      </View>
+
+      <View
+        style={styles.track}
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: 100, now: percent }}
+      >
+        <View style={[styles.fill, { width: `${percent}%` }]} />
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { padding: 18, gap: 10 },
+  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+  title: { flexShrink: 1, fontSize: 20, fontWeight: "700", color: colors.text },
+  small: { fontSize: 13, color: colors.muted },
+  percent: { fontSize: 19, fontWeight: "700", color: colors.green },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: "hidden" },
+  fill: { height: 8, borderRadius: 4, backgroundColor: colors.green },
+});
