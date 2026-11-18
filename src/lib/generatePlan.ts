@@ -13,7 +13,7 @@ export type GoalInput = {
   commitment: string; // e.g. "15 min/day" or "$25/week"
 };
 
-const MODEL = "openrouter/free";
+const MODEL = "openai/gpt-6-luna";
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 const TIMEOUT_MS = 60_000;
 
