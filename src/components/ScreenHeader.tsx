@@ -4,13 +4,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../theme";
 import { ChevronLeft } from "./Icons";
 
-type Props = { title: string };
+// `plain` drops the white bar and divider so the header sits on the screen background.
+type Props = { title: string; plain?: boolean };
 
-export default function ScreenHeader({ title }: Props) {
+export default function ScreenHeader({ title, plain = false }: Props) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+    <View style={[styles.header, plain && styles.plain, { paddingTop: insets.top + 12 }]}>
       <Pressable
         onPress={() => router.back()}
         hitSlop={12}
@@ -32,6 +33,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  plain: { backgroundColor: "transparent", borderBottomWidth: 0 },
   back: {
     position: "absolute",
     left: 24,

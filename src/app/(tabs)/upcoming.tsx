@@ -5,10 +5,33 @@ import Mascot from "../../components/Mascot";
 import GoalCard from "../../components/upcoming/GoalCard";
 import NextStepCard from "../../components/upcoming/NextStepCard";
 import { goals, nextSteps } from "../../data/mockData";
+import { currentStep, useSavedPlans } from "../../data/planStore";
+import { formatShortDate, parseISODate, toISODate } from "../../lib/dates";
 import { colors } from "../../theme";
+
+const openPlan = (goalId: string) => router.push({ pathname: "/plan/[goalId]", params: { goalId } });
+
+const editStep = (goalId: string, step: string) =>
+  router.push({ pathname: "/plan/[goalId]", params: { goalId, step } });
 
 export default function UpcomingScreen() {
   const insets = useSafeAreaInsets();
+  const plans = useSavedPlans();
+  const today = toISODate(new Date());
+
+  // Steps from saved plans that are due today.
+  const dueToday = plans.flatMap((plan) =>
+    plan.steps.map((step, i) => ({ plan, step, number: i + 1 })).filter(({ step }) => step.dueDate === today),
+  );
+  // The step each saved plan is working toward next.
+  const upNext = plans.flatMap((plan) => {
+    const step = currentStep(plan);
+    return step ? [{ plan, step, number: plan.steps.indexOf(step) + 1 }] : [];
+  });
+  const dueLabel = (dueDate: string) => {
+    const d = parseISODate(dueDate);
+    return d ? `Due ${formatShortDate(d)}` : undefined;
+  };
 
   return (
     <ScrollView
@@ -17,32 +40,63 @@ export default function UpcomingScreen() {
     >
       <Text style={styles.title}>Upcoming</Text>
 
-      <View style={styles.empty}>
-        <Mascot size={64} />
-        <Text style={styles.emptyText}>Nothing due today. Enjoy the break!</Text>
-      </View>
+      {dueToday.length > 0 ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Due today</Text>
+          {dueToday.map(({ plan, step, number }) => (
+            <NextStepCard
+              key={step.id}
+              number={number}
+              title={step.title}
+              detail={step.detail}
+              due={plan.goal}
+              onEdit={() => editStep(plan.id, step.id)}
+            />
+          ))}
+        </View>
+      ) : (
+        <View style={styles.empty}>
+          <Mascot size={64} />
+          <Text style={styles.emptyText}>Nothing due today. Enjoy the break!</Text>
+        </View>
+      )}
 
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>Your goals</Text>
+        {plans.map((plan) => (
+          <GoalCard
+            key={plan.id}
+            title={plan.goal}
+            due={formatShortDate(plan.deadline)}
+            stepsDone={0}
+            stepsTotal={plan.steps.length}
+            onPress={() => openPlan(plan.id)}
+          />
+        ))}
         {goals.map((goal) => (
-          <GoalCard key={goal.id} {...goal} />
+          <GoalCard key={goal.id} {...goal} onPress={() => openPlan(goal.id)} />
         ))}
       </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>Next up</Text>
+        {upNext.map(({ plan, step, number }) => (
+          <NextStepCard
+            key={step.id}
+            number={number}
+            title={step.title}
+            detail={step.detail}
+            due={dueLabel(step.dueDate)}
+            onEdit={() => editStep(plan.id, step.id)}
+          />
+        ))}
         {nextSteps.map((step, i) => (
           <NextStepCard
             key={step.id}
             number={i + 1}
             title={step.title}
             detail={step.detail}
-            onEdit={() =>
-              router.push({
-                pathname: "/plan/[goalId]",
-                params: { goalId: step.goalId, step: step.id },
-              })
-            }
+            onEdit={() => editStep(step.goalId, step.id)}
           />
         ))}
       </View>

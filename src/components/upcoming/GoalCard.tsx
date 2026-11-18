@@ -1,34 +1,42 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
 import Card from "../Card";
 
-type Props = { title: string; due: string; stepsDone: number; stepsTotal: number };
+type Props = { title: string; due: string; stepsDone: number; stepsTotal: number; onPress?: () => void };
 
-export default function GoalCard({ title, due, stepsDone, stepsTotal }: Props) {
+export default function GoalCard({ title, due, stepsDone, stepsTotal, onPress }: Props) {
   const percent = stepsTotal > 0 ? Math.round((stepsDone / stepsTotal) * 100) : 0;
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.row}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.small}>{due}</Text>
-      </View>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => pressed && { opacity: 0.85 }}
+      accessibilityRole="button"
+      accessibilityLabel={`Edit plan for "${title}"`}
+    >
+      <Card style={styles.card}>
+        <View style={styles.row}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.small}>{due}</Text>
+        </View>
 
-      <View style={styles.row}>
-        <Text style={styles.small}>
-          {stepsDone} of {stepsTotal} steps complete
-        </Text>
-        <Text style={styles.percent}>{percent}%</Text>
-      </View>
+        <View style={styles.row}>
+          <Text style={styles.small}>
+            {stepsDone} of {stepsTotal} steps complete
+          </Text>
+          <Text style={styles.percent}>{percent}%</Text>
+        </View>
 
-      <View
-        style={styles.track}
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 0, max: 100, now: percent }}
-      >
-        <View style={[styles.fill, { width: `${percent}%` }]} />
-      </View>
-    </Card>
+        <View
+          style={styles.track}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: percent }}
+        >
+          <View style={[styles.fill, { width: `${percent}%` }]} />
+        </View>
+      </Card>
+    </Pressable>
   );
 }
 

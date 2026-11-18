@@ -1,17 +1,18 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 import { colors, radius } from "../theme";
 
-type Props = { label: string; selected: boolean; onPress: () => void };
+// `filled` uses the solid purple selected style (e.g. single-choice options on New goal).
+type Props = { label: string; selected: boolean; onPress: () => void; filled?: boolean };
 
-export default function Chip({ label, selected, onPress }: Props) {
+export default function Chip({ label, selected, onPress, filled = false }: Props) {
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.chip, selected && styles.selected]}
+      style={[styles.chip, selected && (filled ? styles.filled : styles.selected)]}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
     >
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, selected && filled && styles.filledLabel]}>{label}</Text>
     </Pressable>
   );
 }
@@ -29,9 +30,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lavender,
     borderColor: colors.primary,
   },
+  filled: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
   label: {
     fontSize: 16,
     fontWeight: "700",
     color: colors.primary,
   },
+  filledLabel: { color: "#FFFFFF" },
 });

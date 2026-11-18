@@ -1,5 +1,4 @@
 // Bottom nav from the design, used as the custom tab bar in app/(tabs)/_layout.tsx.
-// Settings has no screen yet, so its tab is a placeholder.
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius } from "../theme";

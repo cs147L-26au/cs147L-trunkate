@@ -13,6 +13,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="upcoming" />
       <Tabs.Screen name="index" />
+      <Tabs.Screen name="settings" />
     </Tabs>
   );
 }
