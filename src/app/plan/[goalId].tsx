@@ -1,7 +1,7 @@
 // "Your plan": the goal's steps, each with a pencil to edit it.
 // "Save plan" adds the plan to Home and Upcoming (or updates it if it's already there).
-// Shows a plan Claude just generated (from planStore) or, for the sample goals on
-// Upcoming, their mock steps. `step` in the params opens that step's editor right away.
+// Shows a plan the LLM just generated or one already saved (both from planStore).
+// `step` in the params opens that step's editor right away.
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import {
@@ -20,7 +20,6 @@ import SavedBanner from "../../components/SavedBanner";
 import ScreenHeader from "../../components/ScreenHeader";
 import StepEditModal, { type StepDraft } from "../../components/StepEditModal";
 import NextStepCard from "../../components/upcoming/NextStepCard";
-import { goals, nextSteps } from "../../data/mockData";
 import {
   getPlan,
   newStepId,
@@ -53,13 +52,7 @@ function loadPlan(goalId: string) {
       steps: plan.steps,
       stored: true,
     };
-
-  const goal = goals.find((g) => g.id === goalId);
-  if (!goal) return null;
-  const steps = nextSteps
-    .filter((s) => s.goalId === goalId)
-    .map((s) => ({ ...s, dueDate: "" }));
-  return { title: goal.title, deadline: goal.due, steps, stored: false };
+  return null;
 }
 
 export default function PlanGoal() {

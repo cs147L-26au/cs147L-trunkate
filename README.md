@@ -26,6 +26,27 @@ src/app/index.tsx      Initial screen; replace it with your own UI
 Route files go in `src/app/`. Put reusable components, helpers, and API/database
 code outside that directory.
 
+## Supabase (saved data)
+
+Saved plans, reminders, daily check-offs and settings are stored in Supabase, per user.
+An account is just a SUNet ID typed on the sign-in screen (no password): it's sent in an
+`x-sunet-id` header and row level security only returns that user's rows. Anyone who types
+your SUNet ID can see your data, so this is for prototyping only.
+
+1. Create a Supabase project.
+2. Open the SQL editor and run each file in `supabase/migrations/` in order
+   (`0001_init.sql`, `0002_progress.sql`, then `0003_sunet_accounts.sql`).
+   `0004_demo_account.sql` fills in a demo account: sign in as `demo`. Run it again
+   before a demo to reset it with fresh dates.
+3. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and
+   `EXPO_PUBLIC_SUPABASE_ANON_KEY` (Project Settings → API).
+4. Restart `npm start` so Expo picks up the new variables.
+
+The stores in `src/data/` keep everything in memory, write each change to Supabase
+in the background, and load it back when the app starts. Drafts that haven't been saved
+stay on the device. Home's streak, week and journey are worked out from the check-offs
+(`src/lib/progress.ts`). Settings → Start over deletes everything.
+
 ## Move to your group's development build
 
 **Before shared or EAS builds, the teaching team must configure your group.**

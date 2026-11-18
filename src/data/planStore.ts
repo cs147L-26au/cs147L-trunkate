@@ -1,8 +1,10 @@
-// In-memory store for goal plans. A plan starts as a draft when the LLM generates it,
+// Store for goal plans. A plan starts as a draft when the LLM generates it,
 // and shows up on Home and Upcoming once "Save plan" marks it saved.
-// Plans live only while the app is open; swap for real storage later.
+// Reads come from memory; saved plans and reminders are written through to Supabase
+// and loaded back by loadPlanStore() when the app starts. Drafts stay on the device.
 import { useSyncExternalStore } from "react";
-import { parseISODate, startOfDay } from "../lib/dates";
+import { parseISODate, startOfDay, toISODate } from "../lib/dates";
+import { logError, supabase } from "../lib/supabase";
 import type { GoalInput, PlanStep } from "../lib/generatePlan";
 import type { DayKey } from "../lib/reminders";
 import type { TimeOfDay } from "../components/TimePickerModal";
@@ -21,6 +23,7 @@ export type Plan = {
   commitment: string; // "15 min/day", "$25/week", ...
   steps: (PlanStep & { id: string })[];
   saved: boolean;
+  createdAt: Date; // when the goal was made; journey targets count from this day
 };
 
 const plans = new Map<string, Plan>();
@@ -39,8 +42,15 @@ export const newStepId = () => `step-${nextId++}`;
 export const stepOrder = (id: string) =>
   Number(/^step-(\d+)$/.exec(id)?.[1] ?? 0);
 
-export function saveDraft(plan: Omit<Plan, "id" | "saved">): Plan {
-  const draft = { ...plan, id: `goal-${Date.now()}`, saved: false };
+export function saveDraft(
+  plan: Omit<Plan, "id" | "saved" | "createdAt">,
+): Plan {
+  const draft = {
+    ...plan,
+    id: `goal-${Date.now()}`,
+    saved: false,
+    createdAt: new Date(),
+  };
   plans.set(draft.id, draft);
   return draft;
 }
@@ -51,6 +61,18 @@ export function savePlan(id: string, steps: Plan["steps"]) {
   if (!plan) return;
   plans.set(id, { ...plan, steps, saved: true });
   emit();
+  supabase
+    .from("plans")
+    .upsert({
+      id,
+      goal: plan.goal,
+      deadline: toISODate(plan.deadline),
+      goal_type: plan.goalType,
+      commitment: plan.commitment,
+      steps,
+      created_at: plan.createdAt.toISOString(),
+    })
+    .then(logError("save plan"));
 }
 
 export const getPlan = (id: string) => plans.get(id);
@@ -60,10 +82,16 @@ export function updateSteps(id: string, steps: Plan["steps"]) {
   const plan = plans.get(id);
   if (!plan) return;
   plans.set(id, { ...plan, steps });
-  if (plan.saved) emit();
+  if (!plan.saved) return;
+  emit();
+  supabase
+    .from("plans")
+    .update({ steps })
+    .eq("id", id)
+    .then(logError("update steps"));
 }
 
-// Reminders are kept by goal id, separate from plans, so the sample goals can have them too.
+// Reminders are kept by goal id, separate from plans.
 const remindersByGoal = new Map<string, Reminders>();
 const reminderListeners = new Set<() => void>();
 
@@ -74,6 +102,51 @@ export const getRemindedGoalIds = () => [...remindersByGoal.keys()];
 export function setReminders(goalId: string, reminders: Reminders | undefined) {
   if (reminders) remindersByGoal.set(goalId, reminders);
   else remindersByGoal.delete(goalId);
+  reminderListeners.forEach((l) => l());
+  (reminders
+    ? supabase.from("reminders").upsert({
+        goal_id: goalId,
+        days: reminders.days,
+        hour: reminders.time.hour,
+        minute: reminders.time.minute,
+        notification_ids: reminders.notificationIds,
+      })
+    : supabase.from("reminders").delete().eq("goal_id", goalId)
+  ).then(logError("save reminders"));
+}
+
+// Loads saved plans and reminders from Supabase into memory. Call once at startup.
+export async function loadPlanStore() {
+  const [planRes, reminderRes] = await Promise.all([
+    supabase.from("plans").select("*").order("created_at"),
+    supabase.from("reminders").select("*"),
+  ]);
+  if (planRes.error) throw planRes.error;
+  if (reminderRes.error) throw reminderRes.error;
+
+  for (const row of planRes.data) {
+    const steps: Plan["steps"] = row.steps;
+    plans.set(row.id, {
+      id: row.id,
+      goal: row.goal,
+      deadline: parseISODate(row.deadline) ?? new Date(),
+      goalType: row.goal_type,
+      commitment: row.commitment,
+      steps,
+      saved: true,
+      createdAt: new Date(row.created_at),
+    });
+    // Keep new step ids after the ones already stored, so they stay unique and ordered.
+    for (const s of steps) nextId = Math.max(nextId, stepOrder(s.id) + 1);
+  }
+  for (const row of reminderRes.data) {
+    remindersByGoal.set(row.goal_id, {
+      days: row.days,
+      time: { hour: row.hour, minute: row.minute },
+      notificationIds: row.notification_ids,
+    });
+  }
+  emit();
   reminderListeners.forEach((l) => l());
 }
 
@@ -86,6 +159,14 @@ export function useReminders(goalId: string): Reminders | undefined {
     },
     () => remindersByGoal.get(goalId),
   );
+}
+
+// Empties plans and reminders in memory (Start over deletes the rows and notifications).
+export function clearPlanStore() {
+  plans.clear();
+  remindersByGoal.clear();
+  emit();
+  reminderListeners.forEach((l) => l());
 }
 
 // Saved plans, oldest first. Re-renders the component whenever a plan is saved.

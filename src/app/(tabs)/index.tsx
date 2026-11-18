@@ -8,31 +8,44 @@ import JourneyCard from "../../components/home/JourneyCard";
 import StreakCard from "../../components/home/StreakCard";
 import TodayStepCard from "../../components/home/TodayStepCard";
 import WeekCard from "../../components/home/WeekCard";
-import { journey, todayStep, user, week } from "../../data/mockData";
+import {
+  isDone,
+  toggleCompletion,
+  useCompletions,
+} from "../../data/completionStore";
 import {
   commitmentLabel,
   currentStep,
   useSavedPlans,
 } from "../../data/planStore";
 import { useSettings } from "../../data/settingsStore";
+import { toISODate } from "../../lib/dates";
+import { journey, streak, thisWeek } from "../../lib/progress";
 import { colors, shadow } from "../../theme";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const plans = useSavedPlans();
-  const { showStreaks } = useSettings();
+  const completions = useCompletions();
+  const { showStreaks, name } = useSettings();
+  const today = toISODate(new Date());
 
-  // The existing step from mockData stays first; each saved goal adds the step it's
-  // currently working toward to the end of the list, in the order goals were saved.
-  const todaySteps = [
-    { key: "sample", ...todayStep },
-    ...plans.flatMap((plan) => {
-      const step = currentStep(plan);
-      return step
-        ? [{ key: step.id, title: step.title, duration: commitmentLabel(plan) }]
-        : [];
-    }),
-  ];
+  // The step each saved goal is working toward, in the order goals were saved.
+  // Checking one off records today as done for that goal.
+  const todaySteps = plans.flatMap((plan) => {
+    const step = currentStep(plan);
+    return step
+      ? [
+          {
+            key: step.id,
+            title: step.title,
+            duration: commitmentLabel(plan),
+            done: isDone(completions, plan.id, today),
+            onToggle: () => toggleCompletion(plan.id),
+          },
+        ]
+      : [];
+  });
 
   return (
     <View style={styles.screen}>
@@ -43,13 +56,28 @@ export default function HomeScreen() {
         ]}
       >
         <View style={styles.header}>
-          <Text style={styles.greeting}>Hi {user.name}</Text>
+          <Text style={styles.greeting} numberOfLines={1}>
+            Hi {name.trim() || "there"}
+          </Text>
           <Mascot size={48} />
         </View>
 
-        {showStreaks && <StreakCard days={user.streak} />}
-        <WeekCard days={week} />
-        <JourneyCard {...journey} />
+        {showStreaks && <StreakCard days={streak(completions)} />}
+        <WeekCard days={thisWeek(completions, plans)} />
+
+        {plans.length === 0 && (
+          <View style={styles.empty}>
+            <Mascot size={72} sparkle />
+            <Text style={styles.emptyText}>
+              No goals yet. Tap + to add your first one.
+            </Text>
+          </View>
+        )}
+
+        {plans.map((plan) => {
+          const { stepsDone, ...props } = journey(plan, completions);
+          return <JourneyCard key={plan.id} title={plan.goal} {...props} />;
+        })}
 
         {todaySteps.length > 0 && (
           <View style={styles.todayList}>
@@ -60,10 +88,12 @@ export default function HomeScreen() {
           </View>
         )}
 
-        <PrimaryButton
-          title="Start weekly review"
-          onPress={() => router.push("/review/step-1")}
-        />
+        {plans.length > 0 && (
+          <PrimaryButton
+            title="Start weekly review"
+            onPress={() => router.push("/review/step-1")}
+          />
+        )}
       </ScrollView>
 
       <Pressable
@@ -87,7 +117,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 2,
   },
-  greeting: { fontSize: 34, fontWeight: "800", color: colors.heading },
+  greeting: {
+    flex: 1,
+    fontSize: 34,
+    fontWeight: "800",
+    color: colors.heading,
+  },
+  empty: { alignItems: "center", gap: 12, paddingVertical: 12 },
+  emptyText: { fontSize: 17, color: colors.text, textAlign: "center" },
   todayList: { gap: 12 },
   sectionLabel: {
     fontSize: 17,

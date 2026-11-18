@@ -11,6 +11,7 @@ export const colors = {
   border: "#ECE6DC",
   green: "#5BAE84",
   gold: "#D49A2E",
+  danger: "#C2413A",
 };
 
 export const radius = {
