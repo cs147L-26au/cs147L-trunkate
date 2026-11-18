@@ -5,19 +5,25 @@ import { logError, supabase } from "../lib/supabase";
 import type { TimeOfDay } from "../components/TimePickerModal";
 
 export type Settings = {
+  name: string; // for the Home greeting; "" shows "Hi there"
   notificationsEnabled: boolean;
   quietHours: { start: TimeOfDay; end: TimeOfDay };
   showStreaks: boolean;
 };
 
-let settings: Settings = {
+const DEFAULTS: Settings = {
+  name: "",
   notificationsEnabled: true,
   quietHours: { start: { hour: 22, minute: 0 }, end: { hour: 7, minute: 0 } },
   showStreaks: true,
 };
+let settings = DEFAULTS;
 const listeners = new Set<() => void>();
 
 export const getSettings = () => settings;
+
+// Puts every setting back to its default (used by Start over).
+export const resetSettings = () => updateSettings(DEFAULTS);
 
 export function updateSettings(patch: Partial<Settings>) {
   settings = { ...settings, ...patch };
@@ -26,6 +32,7 @@ export function updateSettings(patch: Partial<Settings>) {
     .from("settings")
     .upsert({
       id: 1,
+      name: settings.name,
       notifications_enabled: settings.notificationsEnabled,
       quiet_hours: settings.quietHours,
       show_streaks: settings.showStreaks,
@@ -43,6 +50,7 @@ export async function loadSettings() {
   if (error) throw error;
   if (!data) return;
   settings = {
+    name: data.name ?? "",
     notificationsEnabled: data.notifications_enabled,
     quietHours: data.quiet_hours,
     showStreaks: data.show_streaks,

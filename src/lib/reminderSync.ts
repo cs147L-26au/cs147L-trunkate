@@ -1,7 +1,6 @@
 // Keeps scheduled notifications in line with each goal's reminders and the Settings tab:
 // "Allow notifications" off cancels them all (the schedules are kept), and reminders that
 // fall in quiet hours arrive without sound.
-import { goals } from "../data/mockData";
 import {
   getPlan,
   getReminders,
@@ -20,8 +19,7 @@ import {
   type DayKey,
 } from "./reminders";
 
-export const goalTitle = (goalId: string) =>
-  getPlan(goalId)?.goal ?? goals.find((g) => g.id === goalId)?.title;
+export const goalTitle = (goalId: string) => getPlan(goalId)?.goal;
 
 async function schedule(
   goalId: string,

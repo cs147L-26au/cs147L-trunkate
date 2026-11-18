@@ -28,18 +28,20 @@ code outside that directory.
 
 ## Supabase (saved data)
 
-Saved plans, reminders and settings are stored in Supabase. There is no sign-in:
+Saved plans, reminders, daily check-offs and settings are stored in Supabase. There is no sign-in:
 everyone using the app shares one set of data.
 
 1. Create a Supabase project.
-2. Open the SQL editor, paste in `supabase/migrations/0001_init.sql`, and run it.
+2. Open the SQL editor and run each file in `supabase/migrations/` in order
+   (`0001_init.sql`, then `0002_progress.sql`).
 3. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and
    `EXPO_PUBLIC_SUPABASE_ANON_KEY` (Project Settings → API).
 4. Restart `npm start` so Expo picks up the new variables.
 
 The stores in `src/data/` keep everything in memory, write each change to Supabase
 in the background, and load it back when the app starts. Drafts that haven't been saved
-stay on the device.
+stay on the device. Home's streak, week and journey are worked out from the check-offs
+(`src/lib/progress.ts`). Settings → Start over deletes everything.
 
 ## Move to your group's development build
 

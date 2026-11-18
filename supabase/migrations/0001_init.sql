@@ -15,7 +15,7 @@ create table if not exists public.plans (
 -- Keyed by goal id with no foreign key, so the sample goals can have reminders too.
 create table if not exists public.reminders (
   goal_id          text primary key,
-  days             text[] not null,        -- ["mon", "wed", ...]
+  days             text[] not null,        -- ["M", "W", ...]
   hour             smallint not null,
   minute           smallint not null,
   notification_ids text[] not null default '{}'

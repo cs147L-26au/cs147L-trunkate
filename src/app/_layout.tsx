@@ -3,6 +3,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { loadCompletions } from "../data/completionStore";
 import { loadPlanStore } from "../data/planStore";
 import { loadSettings } from "../data/settingsStore";
 import { syncAllReminders } from "../lib/reminderSync";
@@ -12,11 +13,11 @@ import "../lib/reminders";
 
 SplashScreen.preventAutoHideAsync();
 
-// Loads plans, reminders and settings from Supabase, then reschedules reminders on this
+// Loads plans, reminders, check-offs and settings from Supabase, then reschedules reminders on this
 // device. If loading fails (e.g. offline) the app still opens with the defaults.
 async function loadAppState() {
   try {
-    await Promise.all([loadPlanStore(), loadSettings()]);
+    await Promise.all([loadPlanStore(), loadCompletions(), loadSettings()]);
     await syncAllReminders();
   } catch (e) {
     console.warn("Couldn't load saved data from Supabase:", e);

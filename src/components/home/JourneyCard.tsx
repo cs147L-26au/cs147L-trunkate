@@ -3,23 +3,32 @@ import { colors } from "../../theme";
 import Card from "../Card";
 import Mascot from "../Mascot";
 
-type Props = { milestones: number[]; currentIndex: number; unit: string };
+type Props = {
+  title: string; // the goal
+  milestones: string[]; // labels, starting point first
+  currentIndex: number;
+  progressLabel: string; // "2.5 h of 15 h"
+};
 
 const NODE_ROW_TOP = 44; // space above the track for the mascot / sparkle
 
-export default function JourneyCard({ milestones, currentIndex, unit }: Props) {
+export default function JourneyCard({
+  title,
+  milestones,
+  currentIndex,
+  progressLabel,
+}: Props) {
   const count = milestones.length;
   // Each milestone sits in the centre of an equal-width column.
   const center = (i: number) => `${((i + 0.5) / count) * 100}%` as const;
-  const goal = milestones[count - 1];
 
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.title}>Your journey</Text>
-        <Text style={styles.progress}>
-          {milestones[currentIndex]} {unit} of {goal} {unit}
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
         </Text>
+        <Text style={styles.progress}>{progressLabel}</Text>
       </View>
 
       <View>
@@ -37,10 +46,10 @@ export default function JourneyCard({ milestones, currentIndex, unit }: Props) {
         />
 
         <View style={styles.row}>
-          {milestones.map((miles, i) => {
+          {milestones.map((label, i) => {
             const passed = i <= currentIndex;
             return (
-              <View key={miles} style={styles.column}>
+              <View key={i} style={styles.column}>
                 <View style={styles.above}>
                   {i === currentIndex && <Mascot size={40} />}
                   {i === count - 1 && <Text style={styles.sparkle}>✦</Text>}
@@ -54,8 +63,12 @@ export default function JourneyCard({ milestones, currentIndex, unit }: Props) {
                         : "todo"
                   }
                 />
-                <Text style={[styles.label, passed && styles.labelPassed]}>
-                  {miles} {unit}
+                <Text
+                  style={[styles.label, passed && styles.labelPassed]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {label}
                 </Text>
               </View>
             );
@@ -100,8 +113,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: 12,
   },
-  title: { fontSize: 20, fontWeight: "700", color: colors.heading },
+  title: { flex: 1, fontSize: 20, fontWeight: "700", color: colors.heading },
   progress: { fontSize: 14, fontWeight: "500", color: colors.muted },
   row: { flexDirection: "row" },
   column: { flex: 1, alignItems: "center" },
@@ -140,6 +154,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.surface,
   },
-  label: { fontSize: 14, color: colors.muted, marginTop: 4 },
+  label: { fontSize: 13, color: colors.muted, marginTop: 4 },
   labelPassed: { color: colors.text, fontWeight: "700" },
 });

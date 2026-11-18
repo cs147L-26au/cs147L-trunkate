@@ -1,4 +1,5 @@
-// Settings tab: each goal's reminder schedule, notification preferences, streaks and account.
+// Settings tab: each goal's reminder schedule, notification preferences, streaks, account
+// and Start over.
 import * as Notifications from "expo-notifications";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
@@ -15,11 +16,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronRight } from "../../components/Icons";
 import { formatHour } from "../../components/TimePickerModal";
-import { goals } from "../../data/mockData";
 import { useReminders, useSavedPlans } from "../../data/planStore";
 import { updateSettings, useSettings } from "../../data/settingsStore";
 import { describeSchedule, ensurePermission } from "../../lib/reminders";
 import { syncAllReminders } from "../../lib/reminderSync";
+import { startOver } from "../../lib/startOver";
 import { colors, radius } from "../../theme";
 
 export default function SettingsScreen() {
@@ -54,10 +55,22 @@ export default function SettingsScreen() {
     await syncAllReminders();
   };
 
-  const allGoals = [
-    ...plans.map((p) => ({ id: p.id, title: p.goal })),
-    ...goals.map((g) => ({ id: g.id, title: g.title })),
-  ];
+  const confirmStartOver = () =>
+    Alert.alert(
+      "Start over?",
+      "This deletes all your goals, reminders and progress, and resets your settings. It can’t be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Start over",
+          style: "destructive",
+          onPress: async () => {
+            await startOver();
+            router.navigate("/");
+          },
+        },
+      ],
+    );
 
   return (
     <View style={styles.screen}>
@@ -66,16 +79,18 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Section title="Goal schedules">
-          {allGoals.map((g, i) => (
-            <GoalScheduleRow
-              key={g.id}
-              goalId={g.id}
-              title={g.title}
-              divider={i > 0}
-            />
-          ))}
-        </Section>
+        {plans.length > 0 && (
+          <Section title="Goal schedules">
+            {plans.map((p, i) => (
+              <GoalScheduleRow
+                key={p.id}
+                goalId={p.id}
+                title={p.goal}
+                divider={i > 0}
+              />
+            ))}
+          </Section>
+        )}
 
         <Section title="Notification preferences">
           <Row
@@ -112,7 +127,15 @@ export default function SettingsScreen() {
         <Section title="Account">
           <Row
             title="Account"
+            subtitle={settings.name.trim() || undefined}
             onPress={() => router.push("/settings/account")}
+          />
+          <Row
+            divider
+            title="Start over"
+            subtitle="Delete all goals and progress"
+            danger
+            onPress={confirmStartOver}
           />
         </Section>
       </ScrollView>
@@ -164,13 +187,14 @@ type RowProps = {
   right?: ReactNode;
   onPress?: () => void;
   divider?: boolean;
+  danger?: boolean;
 };
 
-function Row({ title, subtitle, right, onPress, divider }: RowProps) {
+function Row({ title, subtitle, right, onPress, divider, danger }: RowProps) {
   const body = (
     <View style={[styles.row, divider && styles.divider]}>
       <View style={styles.rowText}>
-        <Text style={styles.rowTitle}>{title}</Text>
+        <Text style={[styles.rowTitle, danger && styles.danger]}>{title}</Text>
         {subtitle ? <Text style={styles.rowSubtitle}>{subtitle}</Text> : null}
       </View>
       {right ??
@@ -241,4 +265,5 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 4 },
   rowTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
   rowSubtitle: { fontSize: 16, color: colors.muted },
+  danger: { color: colors.danger },
 });

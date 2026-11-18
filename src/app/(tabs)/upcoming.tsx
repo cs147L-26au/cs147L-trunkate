@@ -4,9 +4,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Mascot from "../../components/Mascot";
 import GoalCard from "../../components/upcoming/GoalCard";
 import NextStepCard from "../../components/upcoming/NextStepCard";
-import { goals, nextSteps } from "../../data/mockData";
+import { useCompletions } from "../../data/completionStore";
 import { currentStep, useSavedPlans } from "../../data/planStore";
 import { formatShortDate, parseISODate, toISODate } from "../../lib/dates";
+import { journey } from "../../lib/progress";
 import { colors } from "../../theme";
 
 const openPlan = (goalId: string) =>
@@ -18,6 +19,7 @@ const editStep = (goalId: string, step: string) =>
 export default function UpcomingScreen() {
   const insets = useSafeAreaInsets();
   const plans = useSavedPlans();
+  const completions = useCompletions();
   const today = toISODate(new Date());
 
   // Steps from saved plans that are due today.
@@ -66,45 +68,37 @@ export default function UpcomingScreen() {
         </View>
       )}
 
-      <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Your goals</Text>
-        {plans.map((plan) => (
-          <GoalCard
-            key={plan.id}
-            title={plan.goal}
-            due={formatShortDate(plan.deadline)}
-            stepsDone={0}
-            stepsTotal={plan.steps.length}
-            onPress={() => openPlan(plan.id)}
-          />
-        ))}
-        {goals.map((goal) => (
-          <GoalCard key={goal.id} {...goal} onPress={() => openPlan(goal.id)} />
-        ))}
-      </View>
+      {plans.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Your goals</Text>
+          {plans.map((plan) => (
+            <GoalCard
+              key={plan.id}
+              title={plan.goal}
+              due={formatShortDate(plan.deadline)}
+              stepsDone={journey(plan, completions).stepsDone}
+              stepsTotal={plan.steps.length}
+              onPress={() => openPlan(plan.id)}
+            />
+          ))}
+        </View>
+      )}
 
-      <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Next up</Text>
-        {upNext.map(({ plan, step, number }) => (
-          <NextStepCard
-            key={step.id}
-            number={number}
-            title={step.title}
-            detail={step.detail}
-            due={dueLabel(step.dueDate)}
-            onEdit={() => editStep(plan.id, step.id)}
-          />
-        ))}
-        {nextSteps.map((step, i) => (
-          <NextStepCard
-            key={step.id}
-            number={i + 1}
-            title={step.title}
-            detail={step.detail}
-            onEdit={() => editStep(step.goalId, step.id)}
-          />
-        ))}
-      </View>
+      {upNext.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Next up</Text>
+          {upNext.map(({ plan, step, number }) => (
+            <NextStepCard
+              key={step.id}
+              number={number}
+              title={step.title}
+              detail={step.detail}
+              due={dueLabel(step.dueDate)}
+              onEdit={() => editStep(plan.id, step.id)}
+            />
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }

@@ -23,6 +23,7 @@ export type Plan = {
   commitment: string; // "15 min/day", "$25/week", ...
   steps: (PlanStep & { id: string })[];
   saved: boolean;
+  createdAt: Date; // when the goal was made; journey targets count from this day
 };
 
 const plans = new Map<string, Plan>();
@@ -41,8 +42,15 @@ export const newStepId = () => `step-${nextId++}`;
 export const stepOrder = (id: string) =>
   Number(/^step-(\d+)$/.exec(id)?.[1] ?? 0);
 
-export function saveDraft(plan: Omit<Plan, "id" | "saved">): Plan {
-  const draft = { ...plan, id: `goal-${Date.now()}`, saved: false };
+export function saveDraft(
+  plan: Omit<Plan, "id" | "saved" | "createdAt">,
+): Plan {
+  const draft = {
+    ...plan,
+    id: `goal-${Date.now()}`,
+    saved: false,
+    createdAt: new Date(),
+  };
   plans.set(draft.id, draft);
   return draft;
 }
@@ -62,6 +70,7 @@ export function savePlan(id: string, steps: Plan["steps"]) {
       goal_type: plan.goalType,
       commitment: plan.commitment,
       steps,
+      created_at: plan.createdAt.toISOString(),
     })
     .then(logError("save plan"));
 }
@@ -82,7 +91,7 @@ export function updateSteps(id: string, steps: Plan["steps"]) {
     .then(logError("update steps"));
 }
 
-// Reminders are kept by goal id, separate from plans, so the sample goals can have them too.
+// Reminders are kept by goal id, separate from plans.
 const remindersByGoal = new Map<string, Reminders>();
 const reminderListeners = new Set<() => void>();
 
@@ -125,6 +134,7 @@ export async function loadPlanStore() {
       commitment: row.commitment,
       steps,
       saved: true,
+      createdAt: new Date(row.created_at),
     });
     // Keep new step ids after the ones already stored, so they stay unique and ordered.
     for (const s of steps) nextId = Math.max(nextId, stepOrder(s.id) + 1);
@@ -149,6 +159,14 @@ export function useReminders(goalId: string): Reminders | undefined {
     },
     () => remindersByGoal.get(goalId),
   );
+}
+
+// Empties plans and reminders in memory (Start over deletes the rows and notifications).
+export function clearPlanStore() {
+  plans.clear();
+  remindersByGoal.clear();
+  emit();
+  reminderListeners.forEach((l) => l());
 }
 
 // Saved plans, oldest first. Re-renders the component whenever a plan is saved.

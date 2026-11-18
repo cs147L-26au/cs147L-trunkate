@@ -13,3 +13,10 @@ export const startOfDay = (d: Date) =>
 
 export const formatShortDate = (d: Date) =>
   d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+export const addDays = (d: Date, days: number) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+
+// Whole calendar days from `a` to `b` (negative if `b` is earlier).
+export const daysBetween = (a: Date, b: Date) =>
+  Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / 86_400_000);

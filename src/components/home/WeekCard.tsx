@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View, ViewStyle } from "react-native";
-import type { DayStatus } from "../../data/mockData";
+import type { DayStatus } from "../../lib/progress";
 import { colors } from "../../theme";
 import Card from "../Card";
 import { Check } from "../Icons";
