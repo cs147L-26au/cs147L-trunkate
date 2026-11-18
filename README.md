@@ -26,6 +26,21 @@ src/app/index.tsx      Initial screen; replace it with your own UI
 Route files go in `src/app/`. Put reusable components, helpers, and API/database
 code outside that directory.
 
+## Supabase (saved data)
+
+Saved plans, reminders and settings are stored in Supabase. There is no sign-in:
+everyone using the app shares one set of data.
+
+1. Create a Supabase project.
+2. Open the SQL editor, paste in `supabase/migrations/0001_init.sql`, and run it.
+3. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and
+   `EXPO_PUBLIC_SUPABASE_ANON_KEY` (Project Settings → API).
+4. Restart `npm start` so Expo picks up the new variables.
+
+The stores in `src/data/` keep everything in memory, write each change to Supabase
+in the background, and load it back when the app starts. Drafts that haven't been saved
+stay on the device.
+
 ## Move to your group's development build
 
 **Before shared or EAS builds, the teaching team must configure your group.**

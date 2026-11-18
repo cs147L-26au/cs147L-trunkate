@@ -1,6 +1,7 @@
-// App-wide preferences from the Settings tab. Kept in memory while the app is open;
-// swap for real storage later.
+// App-wide preferences from the Settings tab. Read from memory, written through to the
+// single row of the Supabase `settings` table, and loaded by loadSettings() at startup.
 import { useSyncExternalStore } from "react";
+import { logError, supabase } from "../lib/supabase";
 import type { TimeOfDay } from "../components/TimePickerModal";
 
 export type Settings = {
@@ -20,6 +21,32 @@ export const getSettings = () => settings;
 
 export function updateSettings(patch: Partial<Settings>) {
   settings = { ...settings, ...patch };
+  listeners.forEach((l) => l());
+  supabase
+    .from("settings")
+    .upsert({
+      id: 1,
+      notifications_enabled: settings.notificationsEnabled,
+      quiet_hours: settings.quietHours,
+      show_streaks: settings.showStreaks,
+    })
+    .then(logError("save settings"));
+}
+
+// Loads settings from Supabase. Keeps the defaults if nothing has been saved yet.
+export async function loadSettings() {
+  const { data, error } = await supabase
+    .from("settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return;
+  settings = {
+    notificationsEnabled: data.notifications_enabled,
+    quietHours: data.quiet_hours,
+    showStreaks: data.show_streaks,
+  };
   listeners.forEach((l) => l());
 }
 
