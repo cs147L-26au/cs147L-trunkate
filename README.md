@@ -28,12 +28,14 @@ code outside that directory.
 
 ## Supabase (saved data)
 
-Saved plans, reminders, daily check-offs and settings are stored in Supabase. There is no sign-in:
-everyone using the app shares one set of data.
+Saved plans, reminders, daily check-offs and settings are stored in Supabase, per user.
+An account is just a SUNet ID typed on the sign-in screen (no password): it's sent in an
+`x-sunet-id` header and row level security only returns that user's rows. Anyone who types
+your SUNet ID can see your data, so this is for prototyping only.
 
 1. Create a Supabase project.
 2. Open the SQL editor and run each file in `supabase/migrations/` in order
-   (`0001_init.sql`, then `0002_progress.sql`).
+   (`0001_init.sql`, `0002_progress.sql`, then `0003_sunet_accounts.sql`).
 3. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and
    `EXPO_PUBLIC_SUPABASE_ANON_KEY` (Project Settings → API).
 4. Restart `npm start` so Expo picks up the new variables.

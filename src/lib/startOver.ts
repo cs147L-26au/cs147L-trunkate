@@ -1,4 +1,4 @@
-// "Start over" in Settings: deletes every goal, reminder and check-off, cancels all
+// "Start over" in Settings: deletes the signed-in user's goals, reminder and check-off, cancels all
 // scheduled notifications and puts settings back to their defaults, in Supabase too.
 import * as Notifications from "expo-notifications";
 import { clearCompletions } from "../data/completionStore";

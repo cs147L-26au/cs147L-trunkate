@@ -1,5 +1,5 @@
 // App-wide preferences from the Settings tab. Read from memory, written through to the
-// single row of the Supabase `settings` table, and loaded by loadSettings() at startup.
+// user's row of the Supabase `settings` table, and loaded by loadSettings() at startup.
 import { useSyncExternalStore } from "react";
 import { logError, supabase } from "../lib/supabase";
 import type { TimeOfDay } from "../components/TimePickerModal";
@@ -22,8 +22,14 @@ const listeners = new Set<() => void>();
 
 export const getSettings = () => settings;
 
-// Puts every setting back to its default (used by Start over).
+// Puts every setting back to its default and saves that (used by Start over).
 export const resetSettings = () => updateSettings(DEFAULTS);
+
+// Back to defaults in memory only, without saving (used when signing out).
+export function clearSettings() {
+  settings = DEFAULTS;
+  listeners.forEach((l) => l());
+}
 
 export function updateSettings(patch: Partial<Settings>) {
   settings = { ...settings, ...patch };
@@ -31,7 +37,6 @@ export function updateSettings(patch: Partial<Settings>) {
   supabase
     .from("settings")
     .upsert({
-      id: 1,
       name: settings.name,
       notifications_enabled: settings.notificationsEnabled,
       quiet_hours: settings.quietHours,
@@ -45,7 +50,6 @@ export async function loadSettings() {
   const { data, error } = await supabase
     .from("settings")
     .select("*")
-    .eq("id", 1)
     .maybeSingle();
   if (error) throw error;
   if (!data) return;

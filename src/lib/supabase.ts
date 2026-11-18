@@ -1,5 +1,5 @@
-// Supabase client. There is no sign-in: the app reads and writes one shared set of
-// plans, reminders and settings with the anon key (see supabase/migrations).
+// Supabase client. Every request carries the signed-in SUNET ID in an `x-sunet-id` header;
+// row level security uses it to show and save only that user's rows (see supabase/migrations).
 import "react-native-url-polyfill/auto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -12,8 +12,20 @@ if (!url || !anonKey) {
   );
 }
 
+let sunetId = "";
+export const setSunetId = (id: string) => {
+  sunetId = id;
+};
+
 export const supabase = createClient(url, anonKey, {
   auth: { persistSession: false, autoRefreshToken: false },
+  global: {
+    fetch: (input, init) => {
+      const headers = new Headers(init?.headers);
+      headers.set("x-sunet-id", sunetId);
+      return fetch(input, { ...init, headers });
+    },
+  },
 });
 
 // Writes run in the background after the in-memory store updates; failures are only logged.
