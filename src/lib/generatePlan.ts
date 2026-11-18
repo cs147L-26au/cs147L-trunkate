@@ -54,7 +54,9 @@ function extractJSON(text: string): unknown {
 export async function generatePlan(input: GoalInput): Promise<PlanStep[]> {
   const apiKey = process.env.EXPO_PUBLIC_OPENROUTER_API_KEY;
   if (!apiKey) {
-    throw new Error("Missing EXPO_PUBLIC_OPENROUTER_API_KEY. Add it to .env and restart Expo.");
+    throw new Error(
+      "Missing EXPO_PUBLIC_OPENROUTER_API_KEY. Add it to .env and restart Expo.",
+    );
   }
 
   const controller = new AbortController();
@@ -88,20 +90,31 @@ export async function generatePlan(input: GoalInput): Promise<PlanStep[]> {
       }),
     });
   } catch {
-    throw new Error(controller.signal.aborted ? "That took too long. Please try again." : "Couldn't reach the server. Check your connection.");
+    throw new Error(
+      controller.signal.aborted
+        ? "That took too long. Please try again."
+        : "Couldn't reach the server. Check your connection.",
+    );
   } finally {
     clearTimeout(timer);
   }
 
   if (!res.ok) {
-    if (res.status === 401) throw new Error("The OpenRouter API key was rejected. Check .env.");
-    if (res.status === 429) throw new Error("Too many requests right now. Wait a moment and try again.");
-    throw new Error(`The plan service returned an error (${res.status}). Please try again.`);
+    if (res.status === 401)
+      throw new Error("The OpenRouter API key was rejected. Check .env.");
+    if (res.status === 429)
+      throw new Error(
+        "Too many requests right now. Wait a moment and try again.",
+      );
+    throw new Error(
+      `The plan service returned an error (${res.status}). Please try again.`,
+    );
   }
 
   const data = await res.json();
   const text: unknown = data?.choices?.[0]?.message?.content;
-  if (typeof text !== "string") throw new Error("Got an empty reply. Please try again.");
+  if (typeof text !== "string")
+    throw new Error("Got an empty reply. Please try again.");
 
   try {
     return PlanSchema.parse(extractJSON(text)).steps;
