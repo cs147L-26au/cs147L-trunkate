@@ -1,25 +1,26 @@
-// Account: the signed-in SUNet ID, the name used in the Home greeting (saved to Supabase
-// when you finish typing) and Sign out.
+// My information: the first name used in the Home greeting, saved to Supabase when you
+// finish typing. Sign out is on the Settings tab.
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import Mascot from "../../components/Mascot";
 import ScreenHeader from "../../components/ScreenHeader";
-import PrimaryButton from "../../components/PrimaryButton";
 import { getSettings, updateSettings } from "../../data/settingsStore";
-import { signOut, useSunetId } from "../../lib/session";
 import { colors, radius } from "../../theme";
 
 export default function Account() {
-  const sunetId = useSunetId();
   const [name, setName] = useState(getSettings().name);
-  const save = () => updateSettings({ name: name.trim() });
+  // An empty name isn't saved (it would send you back to the first-time name prompt).
+  const save = () => {
+    if (name.trim()) updateSettings({ name: name.trim() });
+    else setName(getSettings().name);
+  };
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="Account" plain />
+      <ScreenHeader title="My information" plain />
       <View style={styles.center}>
         <Mascot size={110} />
-        <Text style={styles.label}>Your name</Text>
+        <Text style={styles.label}>First name</Text>
         <TextInput
           style={styles.input}
           value={name}
@@ -31,15 +32,9 @@ export default function Account() {
           autoCapitalize="words"
           returnKeyType="done"
           maxLength={30}
-          accessibilityLabel="Your name"
+          accessibilityLabel="First name"
         />
         <Text style={styles.note}>Shown in the greeting on Home.</Text>
-        <Text style={[styles.note, { marginTop: 24 }]}>
-          Signed in as {sunetId}
-        </Text>
-        <View style={styles.signOut}>
-          <PrimaryButton title="Sign out" onPress={signOut} />
-        </View>
       </View>
     </View>
   );
@@ -72,5 +67,4 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   note: { fontSize: 15, color: colors.muted, textAlign: "center" },
-  signOut: { alignSelf: "stretch" },
 });

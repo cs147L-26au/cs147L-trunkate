@@ -15,11 +15,13 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronRight } from "../../components/Icons";
+import PrimaryButton from "../../components/PrimaryButton";
 import { formatHour } from "../../components/TimePickerModal";
 import { useReminders, useSavedPlans } from "../../data/planStore";
 import { updateSettings, useSettings } from "../../data/settingsStore";
 import { describeSchedule, ensurePermission } from "../../lib/reminders";
 import { syncAllReminders } from "../../lib/reminderSync";
+import { signOut, useSunetId } from "../../lib/session";
 import { startOver } from "../../lib/startOver";
 import { colors, radius } from "../../theme";
 
@@ -27,6 +29,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const settings = useSettings();
   const plans = useSavedPlans();
+  const sunetId = useSunetId();
   const [permitted, setPermitted] = useState(true);
 
   // Re-check the system permission whenever this tab is shown (it can change in Settings).
@@ -64,10 +67,9 @@ export default function SettingsScreen() {
         {
           text: "Start over",
           style: "destructive",
-          onPress: async () => {
-            await startOver();
-            router.navigate("/");
-          },
+          // Start over also clears the name, so the app goes back to "What's your first
+          // name?" and then opens on Home.
+          onPress: startOver,
         },
       ],
     );
@@ -126,7 +128,7 @@ export default function SettingsScreen() {
 
         <Section title="Account">
           <Row
-            title="Account"
+            title="My information"
             subtitle={settings.name.trim() || undefined}
             onPress={() => router.push("/settings/account")}
           />
@@ -138,6 +140,19 @@ export default function SettingsScreen() {
             onPress={confirmStartOver}
           />
         </Section>
+
+        <View style={styles.signOut}>
+          <PrimaryButton
+            title="Sign out"
+            onPress={() =>
+              Alert.alert("Sign out?", undefined, [
+                { text: "Cancel", style: "cancel" },
+                { text: "Sign out", style: "destructive", onPress: signOut },
+              ])
+            }
+          />
+          <Text style={styles.signedInAs}>Signed in as {sunetId}</Text>
+        </View>
       </ScrollView>
     </View>
   );
@@ -248,6 +263,8 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 32, gap: 26 },
   section: { gap: 12 },
   sectionTitle: { fontSize: 16, fontWeight: "500", color: colors.muted },
+  signOut: { gap: 10 },
+  signedInAs: { fontSize: 15, color: colors.muted, textAlign: "center" },
   group: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,

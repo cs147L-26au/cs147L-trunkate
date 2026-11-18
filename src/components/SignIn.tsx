@@ -1,7 +1,9 @@
-// Shown until someone signs in. An account is just a SUNET ID (no password).
+// Shown until someone signs in (an account is just a SUNet ID, no password), then asks
+// for a first name if the account doesn't have one yet (first sign-in or after Start over).
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { signIn } from "../lib/session";
+import { updateSettings } from "../data/settingsStore";
+import { signIn, useSunetId } from "../lib/session";
 import { colors, radius } from "../theme";
 import Mascot from "./Mascot";
 import PrimaryButton from "./PrimaryButton";
@@ -10,34 +12,47 @@ import PrimaryButton from "./PrimaryButton";
 const isValid = (id: string) => /^[a-z0-9]{3,8}$/i.test(id.trim());
 
 export default function SignIn() {
-  const [id, setId] = useState("");
+  const signedIn = useSunetId() != null;
+  const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
+  const valid = signedIn ? value.trim().length > 0 : isValid(value);
+
   const submit = async () => {
-    if (!isValid(id) || busy) return;
+    if (!valid || busy) return;
+    if (signedIn) return updateSettings({ name: value.trim() });
     setBusy(true);
-    await signIn(id);
+    await signIn(value);
+    setBusy(false);
+    setValue("");
   };
 
   return (
     <View style={styles.screen}>
-      <Mascot size={120} />
-      <Text style={styles.title}>Welcome to Trunkate</Text>
+      <View style={styles.mascot}>
+        <Mascot size={120} />
+      </View>
+      <Text style={styles.title}>
+        {signedIn ? "What’s your first name?" : "Welcome to Trunkate"}
+      </Text>
       <TextInput
+        key={signedIn ? "name" : "sunet"}
         style={styles.input}
-        value={id}
-        onChangeText={setId}
+        value={value}
+        onChangeText={setValue}
         onSubmitEditing={submit}
-        placeholder="SUNet ID"
+        placeholder={signedIn ? "First name" : "SUNet ID"}
         placeholderTextColor={colors.muted}
-        autoCapitalize="none"
+        autoCapitalize={signedIn ? "words" : "none"}
         autoCorrect={false}
-        returnKeyType="go"
-        accessibilityLabel="SUNet ID"
+        autoFocus={signedIn}
+        maxLength={signedIn ? 30 : 8}
+        returnKeyType={signedIn ? "done" : "go"}
+        accessibilityLabel={signedIn ? "First name" : "SUNet ID"}
       />
       <PrimaryButton
-        title={busy ? "Signing in…" : "Sign in"}
+        title={signedIn ? "Get started" : busy ? "Signing in…" : "Sign in"}
         onPress={submit}
-        disabled={!isValid(id) || busy}
+        disabled={!valid || busy}
       />
     </View>
   );
@@ -52,6 +67,7 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 16,
   },
+  mascot: { alignItems: "center" },
   title: {
     fontSize: 28,
     fontWeight: "800",
