@@ -3,9 +3,9 @@ import { colors } from "../../theme";
 import Card from "../Card";
 import { Pencil } from "../Icons";
 
-type Props = { number: number; title: string; detail: string; onEdit?: () => void };
+type Props = { number: number; title: string; detail: string; due?: string; onEdit?: () => void };
 
-export default function NextStepCard({ number, title, detail, onEdit }: Props) {
+export default function NextStepCard({ number, title, detail, due, onEdit }: Props) {
   return (
     <Card style={styles.card}>
       <View style={styles.number}>
@@ -15,6 +15,7 @@ export default function NextStepCard({ number, title, detail, onEdit }: Props) {
       <View style={styles.text}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.detail}>{detail}</Text>
+        {due ? <Text style={styles.due}>{due}</Text> : null}
       </View>
 
       <Pressable
@@ -44,6 +45,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 4, paddingTop: 3 },
   title: { fontSize: 20, fontWeight: "700", color: colors.text },
   detail: { fontSize: 15, lineHeight: 21, color: colors.muted },
+  due: { fontSize: 13, fontWeight: "600", color: colors.primarySoft, marginTop: 2 },
   edit: {
     width: 44,
     height: 44,

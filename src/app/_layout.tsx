@@ -2,6 +2,8 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { colors } from "../theme";
+// Registers how reminders appear while the app is open.
+import "../lib/reminders";
 
 export default function RootLayout() {
   return (

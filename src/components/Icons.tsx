@@ -125,6 +125,45 @@ export function Pencil({ color = colors.primary, size = 20 }: IconProps) {
   );
 }
 
+export function CalendarIcon({ color = colors.muted, size = 22 }: IconProps) {
+  const ring = { width: 2, height: size * 0.22, backgroundColor: color, borderRadius: 1 };
+  return (
+    <View style={{ width: size, height: size, justifyContent: "flex-end" }}>
+      <View
+        style={{
+          height: size * 0.85,
+          borderWidth: 2,
+          borderColor: color,
+          borderRadius: size * 0.2,
+        }}
+      >
+        <View style={{ height: 2, backgroundColor: color, marginTop: size * 0.22 }} />
+      </View>
+      <View
+        style={{
+          position: "absolute",
+          top: 0,
+          left: size * 0.25,
+          right: size * 0.25,
+          flexDirection: "row",
+          justifyContent: "space-between",
+        }}
+      >
+        <View style={ring} />
+        <View style={ring} />
+      </View>
+    </View>
+  );
+}
+
+export function ChevronRight({ color = colors.primary, size = 12 }: IconProps) {
+  return (
+    <View style={{ transform: [{ rotate: "180deg" }] }}>
+      <ChevronLeft color={color} size={size} />
+    </View>
+  );
+}
+
 export function ListIcon({ color = colors.text }: IconProps) {
   return (
     <View style={{ gap: 4 }}>
