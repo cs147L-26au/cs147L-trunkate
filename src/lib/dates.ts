@@ -8,6 +8,8 @@ export const parseISODate = (s: string) => {
   return y && m && d ? new Date(y, m - 1, d) : null;
 };
 
-export const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+export const startOfDay = (d: Date) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-export const formatShortDate = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+export const formatShortDate = (d: Date) =>
+  d.toLocaleDateString(undefined, { month: "short", day: "numeric" });

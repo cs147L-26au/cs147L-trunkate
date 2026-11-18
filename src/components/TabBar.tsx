@@ -10,7 +10,11 @@ const tabs = [
   { route: "settings", label: "Settings", Icon: GearIcon },
 ];
 
-export default function TabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
+export default function TabBar({
+  state,
+  navigateToTab,
+  insets,
+}: BottomTabBarProps) {
   const activeRoute = state.routes[state.index]?.name;
 
   return (
@@ -27,7 +31,9 @@ export default function TabBar({ state, navigateToTab, insets }: BottomTabBarPro
             accessibilityState={{ selected: active, disabled: !target }}
           >
             <Icon color={active ? colors.primary : colors.text} />
-            <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
+            <Text style={[styles.label, active && styles.activeLabel]}>
+              {label}
+            </Text>
           </Pressable>
         );
       })}

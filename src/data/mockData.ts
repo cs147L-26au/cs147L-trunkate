@@ -29,9 +29,27 @@ export const todayStep = {
 };
 
 export const goals = [
-  { id: "half-marathon", title: "Run a half marathon", due: "Mar 15", stepsDone: 7, stepsTotal: 12 },
-  { id: "wake-up-6am", title: "Wake up at 6 AM", due: "Apr 1", stepsDone: 3, stepsTotal: 10 },
-  { id: "japan-trip", title: "Save for a Japan trip", due: "Jun 30", stepsDone: 2, stepsTotal: 8 },
+  {
+    id: "half-marathon",
+    title: "Run a half marathon",
+    due: "Mar 15",
+    stepsDone: 7,
+    stepsTotal: 12,
+  },
+  {
+    id: "wake-up-6am",
+    title: "Wake up at 6 AM",
+    due: "Apr 1",
+    stepsDone: 3,
+    stepsTotal: 10,
+  },
+  {
+    id: "japan-trip",
+    title: "Save for a Japan trip",
+    due: "Jun 30",
+    stepsDone: 2,
+    stepsTotal: 8,
+  },
 ];
 
 // Each step belongs to a goal, so its edit button can open that goal's planner.
@@ -42,8 +60,18 @@ export const nextSteps = [
     title: "Get set up",
     detail: "Running shoes, a free running app, a 1-mile loop near home",
   },
-  { id: "weeks-1-2", goalId: "half-marathon", title: "Weeks 1–2", detail: "Run/walk 1 mile, 3x a week" },
-  { id: "weeks-3-6", goalId: "half-marathon", title: "Weeks 3–6", detail: "Build to 3 miles, 3x a week" },
+  {
+    id: "weeks-1-2",
+    goalId: "half-marathon",
+    title: "Weeks 1–2",
+    detail: "Run/walk 1 mile, 3x a week",
+  },
+  {
+    id: "weeks-3-6",
+    goalId: "half-marathon",
+    title: "Weeks 3–6",
+    detail: "Build to 3 miles, 3x a week",
+  },
 ];
 
 export const reviewReasons = ["Busy", "Tired", "Weather", "Forgot", "Other"];

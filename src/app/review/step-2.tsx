@@ -18,7 +18,10 @@ export default function ReviewStepTwo() {
           <Mascot size={40} />
           <View style={styles.body}>
             <Text style={styles.text}>{suggestion}</Text>
-            <Pressable onPress={() => router.push("/review/updated-plan")} hitSlop={10}>
+            <Pressable
+              onPress={() => router.push("/review/updated-plan")}
+              hitSlop={10}
+            >
               <Text style={styles.action}>Update plan</Text>
             </Pressable>
           </View>
@@ -41,5 +44,10 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, gap: 24 },
   text: { fontSize: 18, lineHeight: 26, color: colors.heading },
-  action: { fontSize: 18, fontWeight: "700", color: colors.primary, marginLeft: 24 },
+  action: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: colors.primary,
+    marginLeft: 24,
+  },
 });

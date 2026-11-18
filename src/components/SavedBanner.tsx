@@ -5,7 +5,12 @@ import { Animated, StyleSheet, Text, View } from "react-native";
 import { colors, radius } from "../theme";
 import { Check } from "./Icons";
 
-type Props = { showKey: number; title?: string; message?: string; durationMs?: number };
+type Props = {
+  showKey: number;
+  title?: string;
+  message?: string;
+  durationMs?: number;
+};
 
 export default function SavedBanner({
   showKey,
@@ -21,9 +26,17 @@ export default function SavedBanner({
     setVisible(true);
     opacity.stopAnimation();
     const anim = Animated.sequence([
-      Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }),
       Animated.delay(durationMs),
-      Animated.timing(opacity, { toValue: 0, duration: 300, useNativeDriver: true }),
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
     ]);
     anim.start(({ finished }) => finished && setVisible(false));
     return () => anim.stop();
@@ -32,7 +45,11 @@ export default function SavedBanner({
   if (!visible) return null;
 
   return (
-    <Animated.View style={[styles.banner, { opacity }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+    <Animated.View
+      style={[styles.banner, { opacity }]}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+    >
       <View style={styles.icon}>
         <Check size={18} />
       </View>

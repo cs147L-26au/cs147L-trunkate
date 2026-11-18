@@ -22,6 +22,16 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 14 },
   label: { fontSize: 16, fontWeight: "600", color: colors.muted },
   dots: { flexDirection: "row", gap: 5 },
-  active: { width: 30, height: 9, borderRadius: 5, backgroundColor: colors.primary },
-  inactive: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.border },
+  active: {
+    width: 30,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: colors.primary,
+  },
+  inactive: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: colors.border,
+  },
 });

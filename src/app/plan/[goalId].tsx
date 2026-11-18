@@ -4,7 +4,14 @@
 // Upcoming, their mock steps. `step` in the params opens that step's editor right away.
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Card from "../../components/Card";
 import { Pencil } from "../../components/Icons";
@@ -14,7 +21,14 @@ import ScreenHeader from "../../components/ScreenHeader";
 import StepEditModal, { type StepDraft } from "../../components/StepEditModal";
 import NextStepCard from "../../components/upcoming/NextStepCard";
 import { goals, nextSteps } from "../../data/mockData";
-import { getPlan, newStepId, savePlan, stepOrder, updateSteps, useReminders } from "../../data/planStore";
+import {
+  getPlan,
+  newStepId,
+  savePlan,
+  stepOrder,
+  updateSteps,
+  useReminders,
+} from "../../data/planStore";
 import { describeReminders } from "../../lib/reminders";
 import { formatShortDate, parseISODate } from "../../lib/dates";
 import { colors } from "../../theme";
@@ -32,17 +46,28 @@ const byDueDate = (steps: Step[]) =>
 
 function loadPlan(goalId: string) {
   const plan = getPlan(goalId);
-  if (plan) return { title: plan.goal, deadline: formatShortDate(plan.deadline), steps: plan.steps, stored: true };
+  if (plan)
+    return {
+      title: plan.goal,
+      deadline: formatShortDate(plan.deadline),
+      steps: plan.steps,
+      stored: true,
+    };
 
   const goal = goals.find((g) => g.id === goalId);
   if (!goal) return null;
-  const steps = nextSteps.filter((s) => s.goalId === goalId).map((s) => ({ ...s, dueDate: "" }));
+  const steps = nextSteps
+    .filter((s) => s.goalId === goalId)
+    .map((s) => ({ ...s, dueDate: "" }));
   return { title: goal.title, deadline: goal.due, steps, stored: false };
 }
 
 export default function PlanGoal() {
   const insets = useSafeAreaInsets();
-  const { goalId, step } = useLocalSearchParams<{ goalId: string; step?: string }>();
+  const { goalId, step } = useLocalSearchParams<{
+    goalId: string;
+    step?: string;
+  }>();
   const [initial] = useState(() => loadPlan(goalId));
   const [steps, setSteps] = useState<Step[]>(initial?.steps ?? []);
   // "new" = adding a step, a step id = editing it, null = sheet closed.
@@ -58,12 +83,17 @@ export default function PlanGoal() {
     return (
       <View style={styles.screen}>
         <ScreenHeader title="Your plan" plain />
-        <Text style={[styles.hint, { textAlign: "center", marginTop: 40 }]}>Goal not found.</Text>
+        <Text style={[styles.hint, { textAlign: "center", marginTop: 40 }]}>
+          Goal not found.
+        </Text>
       </View>
     );
   }
 
-  const editingStep = editing && editing !== "new" ? steps.find((s) => s.id === editing) ?? null : null;
+  const editingStep =
+    editing && editing !== "new"
+      ? (steps.find((s) => s.id === editing) ?? null)
+      : null;
 
   // Every edit is stored right away (so the banner is true even if you leave with Back),
   // without adding a draft plan to Home/Upcoming — that still happens on "Save plan".
@@ -91,7 +121,8 @@ export default function PlanGoal() {
     const isNewGoal = !getPlan(goalId)?.saved;
     savePlan(goalId, steps);
     // A brand-new goal goes on to set up reminders; edits to an existing one just return.
-    if (isNewGoal) router.push({ pathname: "/goal/reminders", params: { goalId } });
+    if (isNewGoal)
+      router.push({ pathname: "/goal/reminders", params: { goalId } });
     else router.dismissAll();
   };
 
@@ -103,7 +134,9 @@ export default function PlanGoal() {
         <View style={styles.intro}>
           <Text style={styles.title}>{initial.title}</Text>
           <Text style={styles.hint}>By {initial.deadline}</Text>
-          <Text style={[styles.hint, { marginTop: 14 }]}>Tap the pencil to edit any step.</Text>
+          <Text style={[styles.hint, { marginTop: 14 }]}>
+            Tap the pencil to edit any step.
+          </Text>
         </View>
 
         <SavedBanner showKey={savedKey} />
@@ -122,7 +155,12 @@ export default function PlanGoal() {
           );
         })}
 
-        <Pressable onPress={() => setEditing("new")} hitSlop={8} style={styles.add} accessibilityRole="button">
+        <Pressable
+          onPress={() => setEditing("new")}
+          hitSlop={8}
+          style={styles.add}
+          accessibilityRole="button"
+        >
           <Text style={styles.addText}>+ Add step</Text>
         </Pressable>
 
@@ -130,16 +168,30 @@ export default function PlanGoal() {
           <Card style={styles.reminders}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.remindersLabel}>Reminders</Text>
-              <Text style={[styles.remindersValue, !reminders && styles.remindersNone]}>
-                {reminders ? describeReminders(reminders.days, reminders.time) : "No reminders"}
+              <Text
+                style={[
+                  styles.remindersValue,
+                  !reminders && styles.remindersNone,
+                ]}
+              >
+                {reminders
+                  ? describeReminders(reminders.days, reminders.time)
+                  : "No reminders"}
               </Text>
             </View>
             <Pressable
-              onPress={() => router.push({ pathname: "/goal/reminders", params: { goalId, mode: "edit" } })}
+              onPress={() =>
+                router.push({
+                  pathname: "/goal/reminders",
+                  params: { goalId, mode: "edit" },
+                })
+              }
               hitSlop={8}
               style={styles.remindersEdit}
               accessibilityRole="button"
-              accessibilityLabel={reminders ? "Edit reminders" : "Set up reminders"}
+              accessibilityLabel={
+                reminders ? "Edit reminders" : "Set up reminders"
+              }
             >
               <Pencil />
             </Pressable>
@@ -152,7 +204,9 @@ export default function PlanGoal() {
       </ScrollView>
 
       <StepEditModal
-        visible={editing !== null && (editing === "new" || editingStep !== null)}
+        visible={
+          editing !== null && (editing === "new" || editingStep !== null)
+        }
         step={editingStep}
         onSave={saveStep}
         onDelete={() => applyEdit(steps.filter((s) => s.id !== editing))}
@@ -166,9 +220,20 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
   intro: { marginBottom: 10 },
-  title: { fontSize: 28, fontWeight: "800", color: colors.heading, marginBottom: 8 },
+  title: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: colors.heading,
+    marginBottom: 8,
+  },
   hint: { fontSize: 15, color: colors.muted },
-  reminders: { flexDirection: "row", alignItems: "center", gap: 14, padding: 18, marginBottom: 8 },
+  reminders: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 18,
+    marginBottom: 8,
+  },
   remindersLabel: { fontSize: 15, fontWeight: "500", color: colors.muted },
   remindersValue: { fontSize: 18, fontWeight: "700", color: colors.text },
   remindersNone: { color: colors.muted, fontWeight: "600" },

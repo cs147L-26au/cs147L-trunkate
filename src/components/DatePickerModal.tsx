@@ -15,34 +15,62 @@ type Props = {
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const sameDay = (a: Date, b: Date) => startOfDay(a).getTime() === startOfDay(b).getTime();
+const startOfDay = (d: Date) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const sameDay = (a: Date, b: Date) =>
+  startOfDay(a).getTime() === startOfDay(b).getTime();
 
-export default function DatePickerModal({ visible, value, onSelect, onClose }: Props) {
+export default function DatePickerModal({
+  visible,
+  value,
+  onSelect,
+  onClose,
+}: Props) {
   const insets = useSafeAreaInsets();
   const today = startOfDay(new Date());
   const initial = value ?? today;
-  const [month, setMonth] = useState(new Date(initial.getFullYear(), initial.getMonth(), 1));
+  const [month, setMonth] = useState(
+    new Date(initial.getFullYear(), initial.getMonth(), 1),
+  );
 
   const firstWeekday = month.getDay();
-  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const daysInMonth = new Date(
+    month.getFullYear(),
+    month.getMonth() + 1,
+    0,
+  ).getDate();
   const cells: (Date | null)[] = [
     ...Array<null>(firstWeekday).fill(null),
-    ...Array.from({ length: daysInMonth }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1)),
+    ...Array.from(
+      { length: daysInMonth },
+      (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1),
+    ),
   ];
   while (cells.length % 7) cells.push(null);
 
   const canGoBack =
     month.getFullYear() > today.getFullYear() ||
-    (month.getFullYear() === today.getFullYear() && month.getMonth() > today.getMonth());
+    (month.getFullYear() === today.getFullYear() &&
+      month.getMonth() > today.getMonth());
 
   const shiftMonth = (delta: number) =>
     setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close date picker" />
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityLabel="Close date picker"
+      />
+      <View
+        style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}
+      >
         <View style={styles.monthRow}>
           <Pressable
             onPress={() => canGoBack && shiftMonth(-1)}
@@ -53,9 +81,17 @@ export default function DatePickerModal({ visible, value, onSelect, onClose }: P
             <ChevronLeft />
           </Pressable>
           <Text style={styles.monthLabel}>
-            {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+            {month.toLocaleDateString(undefined, {
+              month: "long",
+              year: "numeric",
+            })}
           </Text>
-          <Pressable onPress={() => shiftMonth(1)} hitSlop={12} style={styles.arrow} accessibilityLabel="Next month">
+          <Pressable
+            onPress={() => shiftMonth(1)}
+            hitSlop={12}
+            style={styles.arrow}
+            accessibilityLabel="Next month"
+          >
             <ChevronRight />
           </Pressable>
         </View>
@@ -80,8 +116,20 @@ export default function DatePickerModal({ visible, value, onSelect, onClose }: P
                 accessibilityLabel={date.toDateString()}
                 accessibilityState={{ selected, disabled: past }}
               >
-                <View style={[styles.day, isToday && styles.today, selected && styles.selected]}>
-                  <Text style={[styles.dayText, past && styles.past, selected && styles.selectedText]}>
+                <View
+                  style={[
+                    styles.day,
+                    isToday && styles.today,
+                    selected && styles.selected,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.dayText,
+                      past && styles.past,
+                      selected && styles.selectedText,
+                    ]}
+                  >
                     {date.getDate()}
                   </Text>
                 </View>
@@ -109,12 +157,34 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  arrow: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  arrow: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   monthLabel: { fontSize: 18, fontWeight: "800", color: colors.heading },
   grid: { flexDirection: "row", flexWrap: "wrap" },
-  cell: { width: `${100 / 7}%`, height: 44, alignItems: "center", justifyContent: "center" },
-  weekday: { fontSize: 13, fontWeight: "600", color: colors.muted, textAlign: "center", lineHeight: 44 },
-  day: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  cell: {
+    width: `${100 / 7}%`,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  weekday: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.muted,
+    textAlign: "center",
+    lineHeight: 44,
+  },
+  day: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   today: { borderWidth: 2, borderColor: colors.lavender },
   selected: { backgroundColor: colors.primary, borderColor: colors.primary },
   dayText: { fontSize: 16, fontWeight: "500", color: colors.text },

@@ -21,7 +21,10 @@ export default function WeekCard({ days }: { days: Day[] }) {
       <View style={styles.legend}>
         <LegendItem label="Done" dot={{ backgroundColor: colors.green }} />
         <LegendItem label="Missed" dot={{ backgroundColor: colors.gold }} />
-        <LegendItem label="Today" dot={{ borderWidth: 2, borderColor: colors.primary }} />
+        <LegendItem
+          label="Today"
+          dot={{ borderWidth: 2, borderColor: colors.primary }}
+        />
       </View>
     </Card>
   );
@@ -31,7 +34,12 @@ function DayCircle({ day }: { day: Day }) {
   switch (day.status) {
     case "done":
       return (
-        <View style={[styles.circle, { backgroundColor: colors.green, borderColor: colors.green }]}>
+        <View
+          style={[
+            styles.circle,
+            { backgroundColor: colors.green, borderColor: colors.green },
+          ]}
+        >
           <Check />
         </View>
       );
@@ -44,7 +52,9 @@ function DayCircle({ day }: { day: Day }) {
     case "today":
       return (
         <View style={[styles.circle, { borderColor: colors.primary }]}>
-          <Text style={[styles.date, { color: colors.primary }]}>{day.date}</Text>
+          <Text style={[styles.date, { color: colors.primary }]}>
+            {day.date}
+          </Text>
         </View>
       );
     default:
@@ -78,7 +88,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  missedDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.gold },
+  missedDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: colors.gold,
+  },
   date: { fontSize: 16, fontWeight: "800", color: colors.text },
   legend: {
     flexDirection: "row",

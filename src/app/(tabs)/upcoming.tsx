@@ -9,7 +9,8 @@ import { currentStep, useSavedPlans } from "../../data/planStore";
 import { formatShortDate, parseISODate, toISODate } from "../../lib/dates";
 import { colors } from "../../theme";
 
-const openPlan = (goalId: string) => router.push({ pathname: "/plan/[goalId]", params: { goalId } });
+const openPlan = (goalId: string) =>
+  router.push({ pathname: "/plan/[goalId]", params: { goalId } });
 
 const editStep = (goalId: string, step: string) =>
   router.push({ pathname: "/plan/[goalId]", params: { goalId, step } });
@@ -21,7 +22,9 @@ export default function UpcomingScreen() {
 
   // Steps from saved plans that are due today.
   const dueToday = plans.flatMap((plan) =>
-    plan.steps.map((step, i) => ({ plan, step, number: i + 1 })).filter(({ step }) => step.dueDate === today),
+    plan.steps
+      .map((step, i) => ({ plan, step, number: i + 1 }))
+      .filter(({ step }) => step.dueDate === today),
   );
   // The step each saved plan is working toward next.
   const upNext = plans.flatMap((plan) => {
@@ -57,7 +60,9 @@ export default function UpcomingScreen() {
       ) : (
         <View style={styles.empty}>
           <Mascot size={64} />
-          <Text style={styles.emptyText}>Nothing due today. Enjoy the break!</Text>
+          <Text style={styles.emptyText}>
+            Nothing due today. Enjoy the break!
+          </Text>
         </View>
       )}
 
@@ -107,7 +112,12 @@ export default function UpcomingScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingBottom: 32, gap: 24 },
-  title: { fontSize: 20, fontWeight: "800", color: colors.text, textAlign: "center" },
+  title: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: colors.text,
+    textAlign: "center",
+  },
   empty: { alignItems: "center", gap: 12, marginTop: 8 },
   emptyText: { fontSize: 17, color: colors.text, textAlign: "center" },
   section: { gap: 14 },

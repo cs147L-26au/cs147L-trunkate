@@ -34,7 +34,10 @@ export function useSettings(): Settings {
 }
 
 // True if `time` falls inside quiet hours. Handles ranges that cross midnight (10 PM – 7 AM).
-export function isQuietTime(time: TimeOfDay, { start, end }: Settings["quietHours"]) {
+export function isQuietTime(
+  time: TimeOfDay,
+  { start, end }: Settings["quietHours"],
+) {
   const t = time.hour * 60 + time.minute;
   const s = start.hour * 60 + start.minute;
   const e = end.hour * 60 + end.minute;

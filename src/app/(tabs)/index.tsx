@@ -9,7 +9,11 @@ import StreakCard from "../../components/home/StreakCard";
 import TodayStepCard from "../../components/home/TodayStepCard";
 import WeekCard from "../../components/home/WeekCard";
 import { journey, todayStep, user, week } from "../../data/mockData";
-import { commitmentLabel, currentStep, useSavedPlans } from "../../data/planStore";
+import {
+  commitmentLabel,
+  currentStep,
+  useSavedPlans,
+} from "../../data/planStore";
 import { useSettings } from "../../data/settingsStore";
 import { colors, shadow } from "../../theme";
 
@@ -24,13 +28,20 @@ export default function HomeScreen() {
     { key: "sample", ...todayStep },
     ...plans.flatMap((plan) => {
       const step = currentStep(plan);
-      return step ? [{ key: step.id, title: step.title, duration: commitmentLabel(plan) }] : [];
+      return step
+        ? [{ key: step.id, title: step.title, duration: commitmentLabel(plan) }]
+        : [];
     }),
   ];
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 16 },
+        ]}
+      >
         <View style={styles.header}>
           <Text style={styles.greeting}>Hi {user.name}</Text>
           <Mascot size={48} />
@@ -49,7 +60,10 @@ export default function HomeScreen() {
           </View>
         )}
 
-        <PrimaryButton title="Start weekly review" onPress={() => router.push("/review/step-1")} />
+        <PrimaryButton
+          title="Start weekly review"
+          onPress={() => router.push("/review/step-1")}
+        />
       </ScrollView>
 
       <Pressable

@@ -6,7 +6,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Clock } from "../../components/Icons";
 import PrimaryButton from "../../components/PrimaryButton";
 import ScreenHeader from "../../components/ScreenHeader";
-import TimePickerModal, { formatTime, type TimeOfDay } from "../../components/TimePickerModal";
+import TimePickerModal, {
+  formatTime,
+  type TimeOfDay,
+} from "../../components/TimePickerModal";
 import { getSettings, updateSettings } from "../../data/settingsStore";
 import { syncAllReminders } from "../../lib/reminderSync";
 import { colors, radius } from "../../theme";
@@ -31,13 +34,29 @@ export default function QuietHours() {
       <ScreenHeader title="Quiet hours" plain />
 
       <View style={styles.content}>
-        <TimeField label="Starts" time={hours.start} onPress={() => setPicking("start")} />
-        <TimeField label="Ends" time={hours.end} onPress={() => setPicking("end")} />
-        <Text style={styles.hint}>Reminders set during quiet hours still show up, just without sound.</Text>
+        <TimeField
+          label="Starts"
+          time={hours.start}
+          onPress={() => setPicking("start")}
+        />
+        <TimeField
+          label="Ends"
+          time={hours.end}
+          onPress={() => setPicking("end")}
+        />
+        <Text style={styles.hint}>
+          Reminders set during quiet hours still show up, just without sound.
+        </Text>
       </View>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <PrimaryButton title={busy ? "Saving…" : "Save"} disabled={busy} onPress={save} />
+      <View
+        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}
+      >
+        <PrimaryButton
+          title={busy ? "Saving…" : "Save"}
+          disabled={busy}
+          onPress={save}
+        />
       </View>
 
       <TimePickerModal
@@ -53,7 +72,15 @@ export default function QuietHours() {
   );
 }
 
-function TimeField({ label, time, onPress }: { label: string; time: TimeOfDay; onPress: () => void }) {
+function TimeField({
+  label,
+  time,
+  onPress,
+}: {
+  label: string;
+  time: TimeOfDay;
+  onPress: () => void;
+}) {
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
@@ -73,7 +100,12 @@ function TimeField({ label, time, onPress }: { label: string; time: TimeOfDay; o
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1, paddingHorizontal: 20, paddingTop: 8, gap: 22 },
-  label: { fontSize: 17, fontWeight: "600", color: colors.text, marginBottom: 12 },
+  label: {
+    fontSize: 17,
+    fontWeight: "600",
+    color: colors.text,
+    marginBottom: 12,
+  },
   field: {
     backgroundColor: colors.surface,
     borderWidth: 2,

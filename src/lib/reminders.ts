@@ -44,20 +44,40 @@ export async function ensurePermission(): Promise<boolean> {
 }
 
 export async function cancelGoalReminders(ids: string[]) {
-  await Promise.all(ids.map((id) => Notifications.cancelScheduledNotificationAsync(id)));
+  await Promise.all(
+    ids.map((id) => Notifications.cancelScheduledNotificationAsync(id)),
+  );
 }
 
 // "Every day at 6:00 AM", "M, W, F at 7:30 PM", ...
 export function describeReminders(days: DayKey[], time: TimeOfDay) {
-  const when = days.length === 7 ? "Every day" : WEEKDAYS.filter((d) => days.includes(d.key)).map((d) => d.key).join(", ");
+  const when =
+    days.length === 7
+      ? "Every day"
+      : WEEKDAYS.filter((d) => days.includes(d.key))
+          .map((d) => d.key)
+          .join(", ");
   return `${when} at ${formatTime(time)}`;
 }
 
-const DAY_NAMES: Record<DayKey, string> = { M: "Mon", T: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat", Su: "Sun" };
+const DAY_NAMES: Record<DayKey, string> = {
+  M: "Mon",
+  T: "Tue",
+  W: "Wed",
+  Th: "Thu",
+  F: "Fri",
+  Sa: "Sat",
+  Su: "Sun",
+};
 
 // "Every day · 6:00 AM", "Mon, Wed, Thu · 6:00 AM" (for the Settings list).
 export function describeSchedule(days: DayKey[], time: TimeOfDay) {
-  const when = days.length === 7 ? "Every day" : WEEKDAYS.filter((d) => days.includes(d.key)).map((d) => DAY_NAMES[d.key]).join(", ");
+  const when =
+    days.length === 7
+      ? "Every day"
+      : WEEKDAYS.filter((d) => days.includes(d.key))
+          .map((d) => DAY_NAMES[d.key])
+          .join(", ");
   return `${when} · ${formatTime(time)}`;
 }
 
@@ -71,7 +91,9 @@ export async function scheduleGoalReminders(opts: {
 }): Promise<string[]> {
   await cancelGoalReminders(opts.previousIds ?? []);
 
-  const weekdays = WEEKDAYS.filter((d) => opts.days.includes(d.key)).map((d) => d.weekday);
+  const weekdays = WEEKDAYS.filter((d) => opts.days.includes(d.key)).map(
+    (d) => d.weekday,
+  );
   return Promise.all(
     weekdays.map((weekday) =>
       Notifications.scheduleNotificationAsync({

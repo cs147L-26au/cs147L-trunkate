@@ -3,12 +3,20 @@ import { colors, radius } from "../theme";
 
 type Props = { title: string; onPress: () => void; disabled?: boolean };
 
-export default function PrimaryButton({ title, onPress, disabled = false }: Props) {
+export default function PrimaryButton({
+  title,
+  onPress,
+  disabled = false,
+}: Props) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.button, disabled && styles.disabled, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [
+        styles.button,
+        disabled && styles.disabled,
+        pressed && { opacity: 0.85 },
+      ]}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
     >

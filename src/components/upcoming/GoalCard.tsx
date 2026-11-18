@@ -2,10 +2,23 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
 import Card from "../Card";
 
-type Props = { title: string; due: string; stepsDone: number; stepsTotal: number; onPress?: () => void };
+type Props = {
+  title: string;
+  due: string;
+  stepsDone: number;
+  stepsTotal: number;
+  onPress?: () => void;
+};
 
-export default function GoalCard({ title, due, stepsDone, stepsTotal, onPress }: Props) {
-  const percent = stepsTotal > 0 ? Math.round((stepsDone / stepsTotal) * 100) : 0;
+export default function GoalCard({
+  title,
+  due,
+  stepsDone,
+  stepsTotal,
+  onPress,
+}: Props) {
+  const percent =
+    stepsTotal > 0 ? Math.round((stepsDone / stepsTotal) * 100) : 0;
 
   return (
     <Pressable
@@ -42,10 +55,20 @@ export default function GoalCard({ title, due, stepsDone, stepsTotal, onPress }:
 
 const styles = StyleSheet.create({
   card: { padding: 18, gap: 10 },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+  },
   title: { flexShrink: 1, fontSize: 20, fontWeight: "700", color: colors.text },
   small: { fontSize: 13, color: colors.muted },
   percent: { fontSize: 19, fontWeight: "700", color: colors.green },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: "hidden" },
+  track: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.border,
+    overflow: "hidden",
+  },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.green },
 });

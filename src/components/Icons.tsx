@@ -39,9 +39,20 @@ export function Check({ color = "#FFFFFF", size = 14 }: IconProps) {
 }
 
 export function Plus({ color = "#FFFFFF", size = 22 }: IconProps) {
-  const bar = { position: "absolute" as const, backgroundColor: color, borderRadius: 2 };
+  const bar = {
+    position: "absolute" as const,
+    backgroundColor: color,
+    borderRadius: 2,
+  };
   return (
-    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
       <View style={[bar, { width: size, height: 2.5 }]} />
       <View style={[bar, { width: 2.5, height: size }]} />
     </View>
@@ -76,7 +87,14 @@ export function Clock({ color = colors.muted, size = 18 }: IconProps) {
         alignItems: "center",
       }}
     >
-      <View style={{ width: 1.8, height: size * 0.32, backgroundColor: color, marginTop: size * 0.15 }} />
+      <View
+        style={{
+          width: 1.8,
+          height: size * 0.32,
+          backgroundColor: color,
+          marginTop: size * 0.15,
+        }}
+      />
       <View
         style={{
           position: "absolute",
@@ -95,7 +113,14 @@ export function Pencil({ color = colors.primary, size = 20 }: IconProps) {
   const width = size * 0.36;
   const stroke = Math.max(1.5, size * 0.1);
   return (
-    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
       {/* Drawn upright with the tip at the bottom, then tilted so it points bottom-left. */}
       <View style={{ alignItems: "center", transform: [{ rotate: "45deg" }] }}>
         <View
@@ -126,7 +151,12 @@ export function Pencil({ color = colors.primary, size = 20 }: IconProps) {
 }
 
 export function CalendarIcon({ color = colors.muted, size = 22 }: IconProps) {
-  const ring = { width: 2, height: size * 0.22, backgroundColor: color, borderRadius: 1 };
+  const ring = {
+    width: 2,
+    height: size * 0.22,
+    backgroundColor: color,
+    borderRadius: 1,
+  };
   return (
     <View style={{ width: size, height: size, justifyContent: "flex-end" }}>
       <View
@@ -137,7 +167,9 @@ export function CalendarIcon({ color = colors.muted, size = 22 }: IconProps) {
           borderRadius: size * 0.2,
         }}
       >
-        <View style={{ height: 2, backgroundColor: color, marginTop: size * 0.22 }} />
+        <View
+          style={{ height: 2, backgroundColor: color, marginTop: size * 0.22 }}
+        />
       </View>
       <View
         style={{
@@ -168,9 +200,26 @@ export function ListIcon({ color = colors.text }: IconProps) {
   return (
     <View style={{ gap: 4 }}>
       {[0, 1, 2].map((i) => (
-        <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: color }} />
-          <View style={{ width: 14, height: 2, borderRadius: 1, backgroundColor: color }} />
+        <View
+          key={i}
+          style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+        >
+          <View
+            style={{
+              width: 4,
+              height: 4,
+              borderRadius: 2,
+              backgroundColor: color,
+            }}
+          />
+          <View
+            style={{
+              width: 14,
+              height: 2,
+              borderRadius: 1,
+              backgroundColor: color,
+            }}
+          />
         </View>
       ))}
     </View>
@@ -204,15 +253,33 @@ export function HomeIcon({ color = colors.primary }: IconProps) {
           justifyContent: "flex-end",
         }}
       >
-        <View style={{ width: 4, height: 6, borderWidth: 1.5, borderBottomWidth: 0, borderColor: color }} />
+        <View
+          style={{
+            width: 4,
+            height: 6,
+            borderWidth: 1.5,
+            borderBottomWidth: 0,
+            borderColor: color,
+          }}
+        />
       </View>
     </View>
   );
 }
 
-export function GearIcon({ color = colors.text, background = colors.surface }: IconProps & { background?: string }) {
+export function GearIcon({
+  color = colors.text,
+  background = colors.surface,
+}: IconProps & { background?: string }) {
   return (
-    <View style={{ width: 22, height: 22, alignItems: "center", justifyContent: "center" }}>
+    <View
+      style={{
+        width: 22,
+        height: 22,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
       {[0, 45, 90, 135].map((deg) => (
         <View
           key={deg}
@@ -240,7 +307,15 @@ export function GearIcon({ color = colors.text, background = colors.surface }: I
           justifyContent: "center",
         }}
       >
-        <View style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 2, borderColor: color }} />
+        <View
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: 3,
+            borderWidth: 2,
+            borderColor: color,
+          }}
+        />
       </View>
     </View>
   );

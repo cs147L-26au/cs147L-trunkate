@@ -2,7 +2,16 @@
 import * as Notifications from "expo-notifications";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import {
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronRight } from "../../components/Icons";
 import { formatHour } from "../../components/TimePickerModal";
@@ -29,10 +38,14 @@ export default function SettingsScreen() {
   const toggleNotifications = async (on: boolean) => {
     if (on) {
       if (!(await ensurePermission())) {
-        Alert.alert("Notifications are off", "Turn on notifications for this app in your phone’s Settings.", [
-          { text: "Cancel", style: "cancel" },
-          { text: "Open Settings", onPress: () => Linking.openSettings() },
-        ]);
+        Alert.alert(
+          "Notifications are off",
+          "Turn on notifications for this app in your phone’s Settings.",
+          [
+            { text: "Cancel", style: "cancel" },
+            { text: "Open Settings", onPress: () => Linking.openSettings() },
+          ],
+        );
         return;
       }
       setPermitted(true);
@@ -55,7 +68,12 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Section title="Goal schedules">
           {allGoals.map((g, i) => (
-            <GoalScheduleRow key={g.id} goalId={g.id} title={g.title} divider={i > 0} />
+            <GoalScheduleRow
+              key={g.id}
+              goalId={g.id}
+              title={g.title}
+              divider={i > 0}
+            />
           ))}
         </Section>
 
@@ -92,21 +110,41 @@ export default function SettingsScreen() {
         </Section>
 
         <Section title="Account">
-          <Row title="Account" onPress={() => router.push("/settings/account")} />
+          <Row
+            title="Account"
+            onPress={() => router.push("/settings/account")}
+          />
         </Section>
       </ScrollView>
     </View>
   );
 }
 
-function GoalScheduleRow({ goalId, title, divider }: { goalId: string; title: string; divider: boolean }) {
+function GoalScheduleRow({
+  goalId,
+  title,
+  divider,
+}: {
+  goalId: string;
+  title: string;
+  divider: boolean;
+}) {
   const reminders = useReminders(goalId);
   return (
     <Row
       divider={divider}
       title={title}
-      subtitle={reminders ? describeSchedule(reminders.days, reminders.time) : "No reminders"}
-      onPress={() => router.push({ pathname: "/goal/reminders", params: { goalId, mode: "edit" } })}
+      subtitle={
+        reminders
+          ? describeSchedule(reminders.days, reminders.time)
+          : "No reminders"
+      }
+      onPress={() =>
+        router.push({
+          pathname: "/goal/reminders",
+          params: { goalId, mode: "edit" },
+        })
+      }
     />
   );
 }
@@ -120,7 +158,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-type RowProps = { title: string; subtitle?: string; right?: ReactNode; onPress?: () => void; divider?: boolean };
+type RowProps = {
+  title: string;
+  subtitle?: string;
+  right?: ReactNode;
+  onPress?: () => void;
+  divider?: boolean;
+};
 
 function Row({ title, subtitle, right, onPress, divider }: RowProps) {
   const body = (
@@ -129,11 +173,16 @@ function Row({ title, subtitle, right, onPress, divider }: RowProps) {
         <Text style={styles.rowTitle}>{title}</Text>
         {subtitle ? <Text style={styles.rowSubtitle}>{subtitle}</Text> : null}
       </View>
-      {right ?? (onPress ? <ChevronRight color={colors.muted} size={11} /> : null)}
+      {right ??
+        (onPress ? <ChevronRight color={colors.muted} size={11} /> : null)}
     </View>
   );
   return onPress ? (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => pressed && { opacity: 0.7 }}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => pressed && { opacity: 0.7 }}
+    >
       {body}
     </Pressable>
   ) : (
@@ -141,7 +190,15 @@ function Row({ title, subtitle, right, onPress, divider }: RowProps) {
   );
 }
 
-function Toggle({ value, onChange, label }: { value: boolean; onChange: (on: boolean) => void; label: string }) {
+function Toggle({
+  value,
+  onChange,
+  label,
+}: {
+  value: boolean;
+  onChange: (on: boolean) => void;
+  label: string;
+}) {
   return (
     <Switch
       value={value}
@@ -167,7 +224,11 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 32, gap: 26 },
   section: { gap: 12 },
   sectionTitle: { fontSize: 16, fontWeight: "500", color: colors.muted },
-  group: { backgroundColor: colors.surface, borderRadius: radius.md, overflow: "hidden" },
+  group: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    overflow: "hidden",
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",

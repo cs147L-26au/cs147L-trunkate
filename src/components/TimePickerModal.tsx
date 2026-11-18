@@ -4,7 +4,14 @@
 // Android: the system's spinner-style time dialog opens on its own, relabelled Set/Cancel.
 import RNDateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius } from "../theme";
 import PrimaryButton from "./PrimaryButton";
@@ -30,9 +37,17 @@ const toDate = ({ hour, minute }: TimeOfDay) => {
   d.setHours(hour, minute, 0, 0);
   return d;
 };
-const fromDate = (d: Date): TimeOfDay => ({ hour: d.getHours(), minute: d.getMinutes() });
+const fromDate = (d: Date): TimeOfDay => ({
+  hour: d.getHours(),
+  minute: d.getMinutes(),
+});
 
-export default function TimePickerModal({ visible, value, onSelect, onClose }: Props) {
+export default function TimePickerModal({
+  visible,
+  value,
+  onSelect,
+  onClose,
+}: Props) {
   if (Platform.OS === "android") {
     // Rendering the picker opens the system dialog; the parent hides it again on select/close.
     return visible ? (
@@ -49,22 +64,39 @@ export default function TimePickerModal({ visible, value, onSelect, onClose }: P
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close time picker" />
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityLabel="Close time picker"
+      />
       {/* Mounted fresh each time the sheet opens, so the wheels start at `value`. */}
-      {visible && <IOSSheet value={value} onSelect={onSelect} onCancel={onClose} />}
+      {visible && (
+        <IOSSheet value={value} onSelect={onSelect} onCancel={onClose} />
+      )}
     </Modal>
   );
 }
 
-type SheetProps = { value: TimeOfDay; onSelect: (time: TimeOfDay) => void; onCancel: () => void };
+type SheetProps = {
+  value: TimeOfDay;
+  onSelect: (time: TimeOfDay) => void;
+  onCancel: () => void;
+};
 
 function IOSSheet({ value, onSelect, onCancel }: SheetProps) {
   const insets = useSafeAreaInsets();
   const [date, setDate] = useState(() => toDate(value));
 
   return (
-    <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+    <View
+      style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}
+    >
       <RNDateTimePicker
         mode="time"
         display="spinner"
@@ -75,7 +107,12 @@ function IOSSheet({ value, onSelect, onCancel }: SheetProps) {
         style={styles.picker}
       />
       <PrimaryButton title="Set" onPress={() => onSelect(fromDate(date))} />
-      <Pressable onPress={onCancel} hitSlop={8} style={styles.cancel} accessibilityRole="button">
+      <Pressable
+        onPress={onCancel}
+        hitSlop={8}
+        style={styles.cancel}
+        accessibilityRole="button"
+      >
         <Text style={styles.cancelText}>Cancel</Text>
       </Pressable>
     </View>

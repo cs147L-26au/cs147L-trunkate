@@ -37,7 +37,10 @@ export default function UpdatedPlan() {
         </View>
       </ScrollView>
 
-      <ScreenFooter title="Looks good" onPress={() => router.push("/review/done")} />
+      <ScreenFooter
+        title="Looks good"
+        onPress={() => router.push("/review/done")}
+      />
     </View>
   );
 }
@@ -58,7 +61,11 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   first: { borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
-  last: { borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md, borderBottomWidth: 0 },
+  last: {
+    borderBottomLeftRadius: radius.md,
+    borderBottomRightRadius: radius.md,
+    borderBottomWidth: 0,
+  },
   moved: { backgroundColor: colors.lavender },
   label: { fontSize: 17, fontWeight: "600", color: colors.muted },
   badge: {

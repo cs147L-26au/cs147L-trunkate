@@ -11,7 +11,13 @@ export default function ScreenHeader({ title, plain = false }: Props) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.header, plain && styles.plain, { paddingTop: insets.top + 12 }]}>
+    <View
+      style={[
+        styles.header,
+        plain && styles.plain,
+        { paddingTop: insets.top + 12 },
+      ]}
+    >
       <Pressable
         onPress={() => router.back()}
         hitSlop={12}

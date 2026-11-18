@@ -2,14 +2,26 @@
 // then replaces itself with the plan screen so Back from the plan returns to the form.
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import { newStepId, saveDraft } from "../../data/planStore";
 import { generatePlan, type GoalInput } from "../../lib/generatePlan";
 import { colors } from "../../theme";
 
-type Params = { goal: string; deadline: string; goalType: GoalInput["goalType"]; commitment: string };
+type Params = {
+  goal: string;
+  deadline: string;
+  goalType: GoalInput["goalType"];
+  commitment: string;
+};
 
 export default function GoalLoading() {
   const params = useLocalSearchParams<Params>();
@@ -31,17 +43,20 @@ export default function GoalLoading() {
           commitment: params.commitment,
           steps: steps.map((s) => ({ ...s, id: newStepId() })),
         });
-        router.replace({ pathname: "/plan/[goalId]", params: { goalId: plan.id } });
+        router.replace({
+          pathname: "/plan/[goalId]",
+          params: { goalId: plan.id },
+        });
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Something went wrong.");
+        if (!cancelled)
+          setError(e instanceof Error ? e.message : "Something went wrong.");
       });
 
     return () => {
       cancelled = true;
     };
     // Re-run only when the user taps "Try again".
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
   return (
@@ -52,8 +67,15 @@ export default function GoalLoading() {
           <Text style={styles.title}>Hmm, that didn’t work</Text>
           <Text style={styles.error}>{error}</Text>
           <View style={styles.actions}>
-            <PrimaryButton title="Try again" onPress={() => setAttempt((n) => n + 1)} />
-            <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button">
+            <PrimaryButton
+              title="Try again"
+              onPress={() => setAttempt((n) => n + 1)}
+            />
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
               <Text style={styles.link}>Edit goal</Text>
             </Pressable>
           </View>
@@ -74,11 +96,24 @@ function BouncingDots() {
   useEffect(() => {
     const bounce = (v: Animated.Value) =>
       Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(v, { toValue: 0, duration: 300, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.timing(v, {
+          toValue: 1,
+          duration: 300,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(v, {
+          toValue: 0,
+          duration: 300,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+        }),
       ]);
     const loop = Animated.loop(
-      Animated.sequence([Animated.stagger(150, dots.map(bounce)), Animated.delay(200)]),
+      Animated.sequence([
+        Animated.stagger(150, dots.map(bounce)),
+        Animated.delay(200),
+      ]),
     );
     loop.start();
     return () => loop.stop();
@@ -92,8 +127,18 @@ function BouncingDots() {
           style={[
             styles.dot,
             {
-              opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }),
-              transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }],
+              opacity: v.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.5, 1],
+              }),
+              transform: [
+                {
+                  translateY: v.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0, -6],
+                  }),
+                },
+              ],
             },
           ]}
         />
@@ -110,10 +155,37 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 32,
   },
-  title: { fontSize: 24, fontWeight: "800", color: colors.heading, marginTop: 28, textAlign: "center" },
-  dots: { flexDirection: "row", gap: 6, marginTop: 18, height: 16, alignItems: "flex-end" },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primarySoft },
-  error: { fontSize: 16, color: colors.muted, textAlign: "center", marginTop: 10 },
-  actions: { alignSelf: "stretch", marginTop: 28, gap: 18, alignItems: "center" },
+  title: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: colors.heading,
+    marginTop: 28,
+    textAlign: "center",
+  },
+  dots: {
+    flexDirection: "row",
+    gap: 6,
+    marginTop: 18,
+    height: 16,
+    alignItems: "flex-end",
+  },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.primarySoft,
+  },
+  error: {
+    fontSize: 16,
+    color: colors.muted,
+    textAlign: "center",
+    marginTop: 10,
+  },
+  actions: {
+    alignSelf: "stretch",
+    marginTop: 28,
+    gap: 18,
+    alignItems: "center",
+  },
   link: { fontSize: 17, fontWeight: "700", color: colors.primary },
 });

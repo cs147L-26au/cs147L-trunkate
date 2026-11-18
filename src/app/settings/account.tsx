@@ -21,7 +21,18 @@ export default function Account() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 24 },
-  title: { fontSize: 26, fontWeight: "800", color: colors.heading, marginTop: 12 },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    padding: 24,
+  },
+  title: {
+    fontSize: 26,
+    fontWeight: "800",
+    color: colors.heading,
+    marginTop: 12,
+  },
   note: { fontSize: 16, color: colors.muted, textAlign: "center" },
 });

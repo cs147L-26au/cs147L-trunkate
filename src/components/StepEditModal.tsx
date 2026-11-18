@@ -28,7 +28,13 @@ type Props = {
   onClose: () => void;
 };
 
-export default function StepEditModal({ visible, step, onSave, onDelete, onClose }: Props) {
+export default function StepEditModal({
+  visible,
+  step,
+  onSave,
+  onDelete,
+  onClose,
+}: Props) {
   const insets = useSafeAreaInsets();
   const [title, setTitle] = useState("");
   const [detail, setDetail] = useState("");
@@ -46,12 +52,22 @@ export default function StepEditModal({ visible, step, onSave, onDelete, onClose
   const ready = title.trim().length > 0;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         {/* With the keyboard up, the first tap outside only closes the keyboard so edits aren't lost. */}
         <Pressable
           style={styles.backdrop}
-          onPress={() => (Keyboard.isVisible() ? Keyboard.dismiss() : onClose())}
+          onPress={() =>
+            Keyboard.isVisible() ? Keyboard.dismiss() : onClose()
+          }
           accessibilityLabel="Close"
         />
         {/* Tapping anywhere on the sheet outside a text field closes the keyboard. */}
@@ -83,7 +99,14 @@ export default function StepEditModal({ visible, step, onSave, onDelete, onClose
           />
 
           <Text style={styles.label}>Due</Text>
-          <Pressable style={[styles.field, styles.dateField]} onPress={() => { Keyboard.dismiss(); setPickerOpen(true); }} accessibilityRole="button">
+          <Pressable
+            style={[styles.field, styles.dateField]}
+            onPress={() => {
+              Keyboard.dismiss();
+              setPickerOpen(true);
+            }}
+            accessibilityRole="button"
+          >
             <Text style={[styles.dateText, !due && { color: colors.muted }]}>
               {due ? formatShortDate(due) : "Select a date"}
             </Text>
@@ -94,10 +117,20 @@ export default function StepEditModal({ visible, step, onSave, onDelete, onClose
             <PrimaryButton
               title="Save step"
               disabled={!ready}
-              onPress={() => onSave({ title: title.trim(), detail: detail.trim(), dueDate: due ? toISODate(due) : "" })}
+              onPress={() =>
+                onSave({
+                  title: title.trim(),
+                  detail: detail.trim(),
+                  dueDate: due ? toISODate(due) : "",
+                })
+              }
             />
             {step && onDelete && (
-              <Pressable onPress={onDelete} hitSlop={8} accessibilityRole="button">
+              <Pressable
+                onPress={onDelete}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
                 <Text style={styles.delete}>Delete step</Text>
               </Pressable>
             )}
@@ -128,8 +161,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 22,
   },
-  heading: { fontSize: 22, fontWeight: "800", color: colors.heading, marginBottom: 6 },
-  label: { fontSize: 15, fontWeight: "600", color: colors.text, marginTop: 14, marginBottom: 8 },
+  heading: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: colors.heading,
+    marginBottom: 6,
+  },
+  label: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.text,
+    marginTop: 14,
+    marginBottom: 8,
+  },
   field: {
     backgroundColor: colors.surface,
     borderWidth: 2,
@@ -141,8 +185,17 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   multiline: { minHeight: 80 },
-  dateField: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  dateField: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   dateText: { fontSize: 17, color: colors.text },
   actions: { marginTop: 22, gap: 16, alignItems: "stretch" },
-  delete: { fontSize: 16, fontWeight: "700", color: colors.muted, textAlign: "center" },
+  delete: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: colors.muted,
+    textAlign: "center",
+  },
 });

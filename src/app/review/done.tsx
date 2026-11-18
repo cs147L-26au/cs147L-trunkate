@@ -13,7 +13,10 @@ export default function ReviewDone() {
         <Text style={styles.subtitle}>Your plan is updated.</Text>
       </View>
 
-      <ScreenFooter title="Back to home" onPress={() => router.dismissTo("/")} />
+      <ScreenFooter
+        title="Back to home"
+        onPress={() => router.dismissTo("/")}
+      />
     </View>
   );
 }
@@ -21,6 +24,11 @@ export default function ReviewDone() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  title: { fontSize: 26, fontWeight: "800", color: colors.heading, marginTop: 12 },
+  title: {
+    fontSize: 26,
+    fontWeight: "800",
+    color: colors.heading,
+    marginTop: 12,
+  },
   subtitle: { fontSize: 18, color: colors.muted },
 });

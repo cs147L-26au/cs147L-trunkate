@@ -7,7 +7,11 @@ import type { GoalInput, PlanStep } from "../lib/generatePlan";
 import type { DayKey } from "../lib/reminders";
 import type { TimeOfDay } from "../components/TimePickerModal";
 
-export type Reminders = { days: DayKey[]; time: TimeOfDay; notificationIds: string[] };
+export type Reminders = {
+  days: DayKey[];
+  time: TimeOfDay;
+  notificationIds: string[];
+};
 
 export type Plan = {
   id: string;
@@ -32,7 +36,8 @@ function emit() {
 let nextId = 1;
 export const newStepId = () => `step-${nextId++}`;
 // Creation order for a step id. Sample steps from mockData have other ids and count as oldest.
-export const stepOrder = (id: string) => Number(/^step-(\d+)$/.exec(id)?.[1] ?? 0);
+export const stepOrder = (id: string) =>
+  Number(/^step-(\d+)$/.exec(id)?.[1] ?? 0);
 
 export function saveDraft(plan: Omit<Plan, "id" | "saved">): Plan {
   const draft = { ...plan, id: `goal-${Date.now()}`, saved: false };
@@ -105,4 +110,5 @@ export function currentStep(plan: Plan, today = new Date()) {
 }
 
 // "30 min/day" -> "30 min" for the Today card; savings amounts stay as they are.
-export const commitmentLabel = (plan: Plan) => plan.commitment.replace(/\/day$/, "");
+export const commitmentLabel = (plan: Plan) =>
+  plan.commitment.replace(/\/day$/, "");

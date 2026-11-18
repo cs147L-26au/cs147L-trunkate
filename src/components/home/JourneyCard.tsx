@@ -29,7 +29,10 @@ export default function JourneyCard({ milestones, currentIndex, unit }: Props) {
           style={[
             styles.track,
             styles.trackDone,
-            { left: center(0), width: `${(currentIndex / count) * 100}%` as const },
+            {
+              left: center(0),
+              width: `${(currentIndex / count) * 100}%` as const,
+            },
           ]}
         />
 
@@ -42,7 +45,15 @@ export default function JourneyCard({ milestones, currentIndex, unit }: Props) {
                   {i === currentIndex && <Mascot size={40} />}
                   {i === count - 1 && <Text style={styles.sparkle}>✦</Text>}
                 </View>
-                <Node state={i < currentIndex ? "done" : i === currentIndex ? "current" : "todo"} />
+                <Node
+                  state={
+                    i < currentIndex
+                      ? "done"
+                      : i === currentIndex
+                        ? "current"
+                        : "todo"
+                  }
+                />
                 <Text style={[styles.label, passed && styles.labelPassed]}>
                   {miles} {unit}
                 </Text>
@@ -70,7 +81,11 @@ function Node({ state }: { state: "done" | "current" | "todo" }) {
           styles.node,
           state === "done"
             ? { backgroundColor: colors.green }
-            : { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 3 },
+            : {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderWidth: 3,
+              },
         ]}
       />
     </View>
@@ -81,12 +96,20 @@ const HALO = 30;
 
 const styles = StyleSheet.create({
   card: { paddingBottom: 16 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
   title: { fontSize: 20, fontWeight: "700", color: colors.heading },
   progress: { fontSize: 14, fontWeight: "500", color: colors.muted },
   row: { flexDirection: "row" },
   column: { flex: 1, alignItems: "center" },
-  above: { height: NODE_ROW_TOP, justifyContent: "flex-end", alignItems: "center" },
+  above: {
+    height: NODE_ROW_TOP,
+    justifyContent: "flex-end",
+    alignItems: "center",
+  },
   sparkle: { fontSize: 18, color: colors.primary, marginBottom: 14 },
   track: {
     position: "absolute",
@@ -104,7 +127,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  haloSpacer: { width: HALO, height: HALO, alignItems: "center", justifyContent: "center" },
+  haloSpacer: {
+    width: HALO,
+    height: HALO,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   node: {
     width: 18,
     height: 18,

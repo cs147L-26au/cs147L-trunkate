@@ -14,14 +14,19 @@ export default function ReviewStepOne() {
 
   const toggle = (reason: string) =>
     setSelected((prev) =>
-      prev.includes(reason) ? prev.filter((r) => r !== reason) : [...prev, reason],
+      prev.includes(reason)
+        ? prev.filter((r) => r !== reason)
+        : [...prev, reason],
     );
 
   return (
     <View style={styles.screen}>
       <ScreenHeader title="Weekly review" />
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <StepIndicator step={1} total={2} />
 
         <Text style={styles.question}>What got in the way this week?</Text>
@@ -49,7 +54,10 @@ export default function ReviewStepOne() {
         />
       </ScrollView>
 
-      <ScreenFooter title="Next" onPress={() => router.push("/review/step-2")} />
+      <ScreenFooter
+        title="Next"
+        onPress={() => router.push("/review/step-2")}
+      />
     </View>
   );
 }
@@ -59,7 +67,13 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 20 },
   question: { fontSize: 26, fontWeight: "800", color: colors.heading },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  label: { fontSize: 16, fontWeight: "600", color: colors.text, marginTop: 8, marginBottom: -8 },
+  label: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: colors.text,
+    marginTop: 8,
+    marginBottom: -8,
+  },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 2,

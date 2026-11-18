@@ -43,7 +43,8 @@ export default function NewGoal() {
   const [goalType, setGoalType] = useState<GoalType>("General");
   const [commitment, setCommitment] = useState<string | null>(null);
 
-  const ready = goal.trim().length > 0 && deadline != null && commitment != null;
+  const ready =
+    goal.trim().length > 0 && deadline != null && commitment != null;
 
   return (
     <View style={styles.screen}>
@@ -51,7 +52,10 @@ export default function NewGoal() {
 
       {/* The keyboard covers the footer instead of pushing "Break it down" up. */}
       <View style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <Text style={styles.title}>What’s your goal?</Text>
 
           <View>
@@ -65,7 +69,9 @@ export default function NewGoal() {
               multiline
               textAlignVertical="top"
             />
-            <Text style={styles.hint}>Be specific. What does ‘done’ look like?</Text>
+            <Text style={styles.hint}>
+              Be specific. What does ‘done’ look like?
+            </Text>
           </View>
 
           <View>
@@ -79,7 +85,9 @@ export default function NewGoal() {
               accessibilityRole="button"
               accessibilityLabel="Select a deadline"
             >
-              <Text style={[styles.dateText, !deadline && { color: colors.muted }]}>
+              <Text
+                style={[styles.dateText, !deadline && { color: colors.muted }]}
+              >
                 {deadline
                   ? deadline.toLocaleDateString(undefined, {
                       month: "short",
@@ -126,7 +134,12 @@ export default function NewGoal() {
           </View>
         </ScrollView>
 
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(insets.bottom, 16) },
+          ]}
+        >
           <PrimaryButton
             title="Break it down"
             disabled={!ready}
@@ -135,7 +148,12 @@ export default function NewGoal() {
               commitment &&
               router.push({
                 pathname: "/goal/loading",
-                params: { goal, deadline: deadline.toISOString(), goalType, commitment },
+                params: {
+                  goal,
+                  deadline: deadline.toISOString(),
+                  goalType,
+                  commitment,
+                },
               })
             }
           />
@@ -159,9 +177,24 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 26 },
   title: { fontSize: 28, fontWeight: "800", color: colors.heading },
-  label: { fontSize: 17, fontWeight: "600", color: colors.text, marginBottom: 12 },
-  smallLabel: { fontSize: 14, color: colors.muted, marginBottom: 12, marginTop: -4 },
-  subtitle: { fontSize: 22, fontWeight: "800", color: colors.heading, marginBottom: 18 },
+  label: {
+    fontSize: 17,
+    fontWeight: "600",
+    color: colors.text,
+    marginBottom: 12,
+  },
+  smallLabel: {
+    fontSize: 14,
+    color: colors.muted,
+    marginBottom: 12,
+    marginTop: -4,
+  },
+  subtitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: colors.heading,
+    marginBottom: 18,
+  },
   hint: { fontSize: 14, color: colors.muted, marginTop: 10 },
   field: {
     backgroundColor: colors.surface,
@@ -170,7 +203,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: 18,
   },
-  goalInput: { minHeight: 100, paddingTop: 16, paddingBottom: 16, fontSize: 18, color: colors.text },
+  goalInput: {
+    minHeight: 100,
+    paddingTop: 16,
+    paddingBottom: 16,
+    fontSize: 18,
+    color: colors.text,
+  },
   dateField: {
     height: 52,
     flexDirection: "row",

@@ -10,7 +10,9 @@ export default function ScreenFooter({ title, onPress }: Props) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+    <View
+      style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}
+    >
       <PrimaryButton title={title} onPress={onPress} />
     </View>
   );
