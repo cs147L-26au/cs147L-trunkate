@@ -36,6 +36,8 @@ your SUNet ID can see your data, so this is for prototyping only.
 1. Create a Supabase project.
 2. Open the SQL editor and run each file in `supabase/migrations/` in order
    (`0001_init.sql`, `0002_progress.sql`, then `0003_sunet_accounts.sql`).
+   `0004_demo_account.sql` fills in a demo account: sign in as `demo`. Run it again
+   before a demo to reset it with fresh dates.
 3. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and
    `EXPO_PUBLIC_SUPABASE_ANON_KEY` (Project Settings → API).
 4. Restart `npm start` so Expo picks up the new variables.
