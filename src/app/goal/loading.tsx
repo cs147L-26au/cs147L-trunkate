@@ -1,4 +1,4 @@
-// "Trunkating your goal…" screen. Asks Claude for a plan while the dots bounce,
+// "Trunkating your goal…" screen. Asks the model for a plan while the dots bounce,
 // then replaces itself with the plan screen so Back from the plan returns to the form.
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -50,7 +50,11 @@ export default function GoalLoading() {
       })
       .catch((e: unknown) => {
         if (!cancelled)
-          setError(e instanceof Error ? e.message : "Something went wrong.");
+          setError(
+            e instanceof Error
+              ? e.message
+              : "Something went wrong. Try again and contact us if it does not improve."
+          );
       });
 
     return () => {
@@ -113,7 +117,7 @@ function BouncingDots() {
       Animated.sequence([
         Animated.stagger(150, dots.map(bounce)),
         Animated.delay(200),
-      ]),
+      ])
     );
     loop.start();
     return () => loop.stop();

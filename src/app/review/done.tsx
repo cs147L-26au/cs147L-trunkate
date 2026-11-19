@@ -8,7 +8,7 @@ export default function ReviewDone() {
   return (
     <View style={styles.screen}>
       <View style={styles.center}>
-        <Mascot size={130} />
+        <Mascot size={140} />
         <Text style={styles.title}>Week reviewed!</Text>
         <Text style={styles.subtitle}>Your plan is updated.</Text>
       </View>

@@ -10,9 +10,11 @@ import { formatShortDate, parseISODate, toISODate } from "../../lib/dates";
 import { journey } from "../../lib/progress";
 import { colors } from "../../theme";
 
+// Open plan by providing only goal ID, use router to move to plan page
 const openPlan = (goalId: string) =>
   router.push({ pathname: "/plan/[goalId]", params: { goalId } });
 
+// Edit plan by providing goal ID with step, use router to move to plan page
 const editStep = (goalId: string, step: string) =>
   router.push({ pathname: "/plan/[goalId]", params: { goalId, step } });
 
@@ -26,7 +28,7 @@ export default function UpcomingScreen() {
   const dueToday = plans.flatMap((plan) =>
     plan.steps
       .map((step, i) => ({ plan, step, number: i + 1 }))
-      .filter(({ step }) => step.dueDate === today),
+      .filter(({ step }) => step.dueDate === today)
   );
   // The step each saved plan is working toward next.
   const upNext = plans.flatMap((plan) => {
