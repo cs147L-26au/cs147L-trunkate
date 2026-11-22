@@ -25,19 +25,20 @@ import NextStepCard from "./upcoming/NextStepCard";
 
 const finish = () => setWalkthrough(false);
 
-// The one interactive picture: tap the circle to try checking off a step.
+// The one interactive picture: tap the card to try checking off a step.
 function TryCheckOff() {
   const [done, setDone] = useState(false);
   return (
     <View style={styles.picture}>
       <TodayStepCard
         title="Run 1 mile"
+        detail="An easy run/walk around your loop."
         duration="30 min"
         done={done}
         onToggle={() => setDone(!done)}
       />
       <Text style={styles.tryIt}>
-        {done ? "Nice! That’s how it works." : "Try it: tap the circle"}
+        {done ? "Nice! That’s how it works." : "Try it: tap the card"}
       </Text>
     </View>
   );
@@ -76,7 +77,7 @@ export default function Walkthrough() {
     },
     {
       title: "Check off today’s step",
-      body: "Each day, tap the circle once you’ve done your step. Reminders nudge you at the times you pick.",
+      body: "Each day, tap your step once you’ve done it. Reminders nudge you at the times you pick.",
       picture: <TryCheckOff />,
     },
     {

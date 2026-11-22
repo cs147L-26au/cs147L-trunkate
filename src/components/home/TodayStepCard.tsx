@@ -5,6 +5,7 @@ import { Check, Clock } from "../Icons";
 
 type Props = {
   title: string;
+  detail?: string; // what the step involves, under the title
   duration: string;
   done: boolean;
   onToggle: () => void;
@@ -12,30 +13,34 @@ type Props = {
 
 export default function TodayStepCard({
   title,
+  detail,
   duration,
   done,
   onToggle,
 }: Props) {
+  // The whole card is the checkbox, so tapping anywhere on it checks the step off.
   return (
-    <Card style={styles.row}>
-      <Pressable
-        onPress={onToggle}
-        hitSlop={10}
-        style={[styles.circle, done && styles.circleDone]}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: done }}
-        accessibilityLabel={`Mark "${title}" done`}
-      >
-        {done && <Check size={14} />}
-      </Pressable>
-      <View style={styles.text}>
-        <Text style={styles.title}>{title}</Text>
-        <View style={styles.meta}>
-          <Clock />
-          <Text style={styles.duration}>{duration}</Text>
+    <Pressable
+      onPress={onToggle}
+      style={({ pressed }) => pressed && { opacity: 0.85 }}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: done }}
+      accessibilityLabel={`Mark "${title}" done`}
+    >
+      <Card style={styles.row}>
+        <View style={[styles.circle, done && styles.circleDone]}>
+          {done && <Check size={14} />}
         </View>
-      </View>
-    </Card>
+        <View style={styles.text}>
+          <Text style={styles.title}>{title}</Text>
+          {detail ? <Text style={styles.detail}>{detail}</Text> : null}
+          <View style={styles.meta}>
+            <Clock />
+            <Text style={styles.duration}>{duration}</Text>
+          </View>
+        </View>
+      </Card>
+    </Pressable>
   );
 }
 
@@ -53,6 +58,7 @@ const styles = StyleSheet.create({
   circleDone: { backgroundColor: colors.green, borderColor: colors.green },
   text: { flex: 1, gap: 6 },
   title: { fontSize: 22, fontWeight: "700", color: colors.text },
+  detail: { fontSize: 16, lineHeight: 22, color: colors.muted },
   meta: { flexDirection: "row", alignItems: "center", gap: 6 },
   duration: { fontSize: 17, color: colors.muted },
 });

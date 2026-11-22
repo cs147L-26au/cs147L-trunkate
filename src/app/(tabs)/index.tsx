@@ -39,6 +39,7 @@ export default function HomeScreen() {
           {
             key: step.id,
             title: step.title,
+            detail: step.detail,
             duration: commitmentLabel(plan),
             done: isDone(completions, plan.id, today),
             onToggle: () => toggleCompletion(plan.id),
