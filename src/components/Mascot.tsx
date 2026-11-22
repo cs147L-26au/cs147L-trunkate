@@ -4,18 +4,26 @@
 // It's gently alive by default: it bobs, blinks, flaps its ears, sways its trunk and
 // twinkles. Pass animated={false} to hold it still; it also holds still when the
 // phone's Reduce Motion setting is on.
-import { useEffect, useRef, useState } from "react";
+// Tap it and it hops, wiggles its ears and pops a heart. Screens can make it cheer
+// the same way by changing `cheerKey` (Home does this when you check off a step).
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Animated,
   Easing,
+  Pressable,
   StyleSheet,
   View,
   ViewStyle,
 } from "react-native";
 import { colors } from "../theme";
 
-type Props = { size?: number; sparkle?: boolean; animated?: boolean };
+type Props = {
+  size?: number;
+  sparkle?: boolean;
+  animated?: boolean;
+  cheerKey?: number; // change it to make the elephant cheer
+};
 
 const skin = colors.lavender; // face + trunk
 const skinLight = "#E6E1FA"; // trunk, slightly lighter so it reads on the face
@@ -94,13 +102,48 @@ function useIdleMotion(enabled: boolean) {
   return { bob, ears, trunk, twinkle, blink };
 }
 
+// A one-off cheer: `hop` drives the jump and squash, `wiggle` the ears, `heart` the
+// heart floating up. All run 0 -> 1 once; with Reduce Motion only the heart shows.
+function useCheer(reduceMotion: boolean) {
+  const hop = useRef(new Animated.Value(0)).current;
+  const wiggle = useRef(new Animated.Value(0)).current;
+  const heart = useRef(new Animated.Value(0)).current;
+
+  const cheer = useCallback(() => {
+    const run = (v: Animated.Value, duration: number) => {
+      v.setValue(0);
+      return Animated.timing(v, {
+        toValue: 1,
+        duration,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      });
+    };
+    Animated.parallel(
+      reduceMotion
+        ? [run(heart, 900)]
+        : [run(hop, 620), run(wiggle, 620), run(heart, 900)],
+    ).start();
+  }, [hop, wiggle, heart, reduceMotion]);
+
+  return { hop, wiggle, heart, cheer };
+}
+
 export default function Mascot({
   size = 100,
   sparkle = true,
   animated = true,
+  cheerKey,
 }: Props) {
   const reduceMotion = useReduceMotion();
   const motion = useIdleMotion(animated && !reduceMotion);
+  const { hop, wiggle, heart, cheer } = useCheer(reduceMotion);
+
+  // Cheer whenever cheerKey changes (not on the first render).
+  const firstKey = useRef(cheerKey);
+  useEffect(() => {
+    if (cheerKey !== firstKey.current) cheer();
+  }, [cheerKey, cheer]);
   const s = size / 100;
   const ink = colors.heading;
   const line = Math.max(1, 1.6 * s);
@@ -138,6 +181,29 @@ export default function Mascot({
   const trunkSway = motion.trunk.interpolate(degrees(-5, 5));
   const twinkleScale = motion.twinkle.interpolate(range(0.75, 1.1));
   const twinkleOpacity = motion.twinkle.interpolate(range(0.55, 1));
+  // Cheer: crouch, jump, land with a squash, settle.
+  const hopY = hop.interpolate({
+    inputRange: [0, 0.15, 0.5, 0.85, 1],
+    outputRange: [0, 0, -16 * s, 0, 0],
+  });
+  const hopSquash = hop.interpolate({
+    inputRange: [0, 0.15, 0.5, 0.85, 1],
+    outputRange: [1, 0.9, 1.05, 0.92, 1],
+  });
+  const earWiggle = (dir: 1 | -1) =>
+    wiggle.interpolate({
+      inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1],
+      outputRange: [0, 14, -8, 10, -4, 0].map((d) => `${dir * d}deg`),
+    });
+  const heartY = heart.interpolate(range(0, -22 * s));
+  const heartOpacity = heart.interpolate({
+    inputRange: [0, 0.15, 0.7, 1],
+    outputRange: [0, 1, 1, 0],
+  });
+  const heartScale = heart.interpolate({
+    inputRange: [0, 0.2, 1],
+    outputRange: [0.5, 1.15, 1],
+  });
   // Full-size layers rotate or scale around a point on the 100x100 grid.
   const layer = (originX: number, originY: number) => ({
     ...StyleSheet.absoluteFill,
@@ -145,7 +211,13 @@ export default function Mascot({
   });
 
   return (
-    <View style={{ width: size, height: size }}>
+    <Pressable
+      onPress={cheer}
+      style={{ width: size, height: size }}
+      accessibilityRole="button"
+      accessibilityLabel="Trunkate elephant"
+      accessibilityHint="Tap to say hi"
+    >
       {/* Ground shadow, shrinking a little as the elephant bobs up */}
       <Animated.View
         style={[
@@ -155,7 +227,16 @@ export default function Mascot({
       />
 
       <Animated.View
-        style={[StyleSheet.absoluteFill, { transform: [{ translateY: bobY }] }]}
+        style={[
+          layer(50, 92),
+          {
+            transform: [
+              { translateY: bobY },
+              { translateY: hopY },
+              { scaleY: hopSquash },
+            ],
+          },
+        ]}
       >
         {/* Body */}
         <View style={shape(26, 54, 48, 38, { backgroundColor: deep }, 20)} />
@@ -177,7 +258,10 @@ export default function Mascot({
 
         {/* Ears, flapping outward from where they meet the head */}
         <Animated.View
-          style={[layer(34, 36), { transform: [{ rotate: earFlap(-1) }] }]}
+          style={[
+            layer(34, 36),
+            { transform: [{ rotate: earFlap(-1) }, { rotate: earWiggle(-1) }] },
+          ]}
         >
           <View
             style={shape(2, 18, 38, 44, {
@@ -193,7 +277,10 @@ export default function Mascot({
           />
         </Animated.View>
         <Animated.View
-          style={[layer(66, 36), { transform: [{ rotate: earFlap(1) }] }]}
+          style={[
+            layer(66, 36),
+            { transform: [{ rotate: earFlap(1) }, { rotate: earWiggle(1) }] },
+          ]}
         >
           <View
             style={shape(60, 18, 38, 44, {
@@ -319,6 +406,25 @@ export default function Mascot({
           </Animated.Text>
         </>
       )}
-    </View>
+
+      {/* Heart that floats up when the elephant cheers */}
+      <Animated.Text
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: -6 * s,
+          textAlign: "center",
+          fontSize: 22 * s,
+          lineHeight: 26 * s,
+          color: "#E86A92",
+          opacity: heartOpacity,
+          transform: [{ translateY: heartY }, { scale: heartScale }],
+        }}
+      >
+        ♥
+      </Animated.Text>
+    </Pressable>
   );
 }

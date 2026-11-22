@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Plus } from "../../components/Icons";
@@ -29,6 +30,8 @@ export default function HomeScreen() {
   const completions = useCompletions();
   const { showStreaks, name } = useSettings();
   const today = toISODate(new Date());
+  // Bumped each time a step is checked off, to make the elephant cheer.
+  const [cheers, setCheers] = useState(0);
 
   // The step each saved goal is working toward, in the order goals were saved.
   // Checking one off records today as done for that goal.
@@ -42,7 +45,10 @@ export default function HomeScreen() {
             detail: step.detail,
             duration: commitmentLabel(plan),
             done: isDone(completions, plan.id, today),
-            onToggle: () => toggleCompletion(plan.id),
+            onToggle: () => {
+              if (!isDone(completions, plan.id, today)) setCheers((n) => n + 1);
+              toggleCompletion(plan.id);
+            },
           },
         ]
       : [];
@@ -60,7 +66,7 @@ export default function HomeScreen() {
           <Text style={styles.greeting} numberOfLines={1}>
             Hi {name.trim() || "there"}
           </Text>
-          <Mascot size={48} />
+          <Mascot size={48} cheerKey={cheers} />
         </View>
 
         {showStreaks && <StreakCard days={streak(completions)} />}
