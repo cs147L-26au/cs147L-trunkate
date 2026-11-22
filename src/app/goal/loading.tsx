@@ -1,20 +1,14 @@
 // "Trunkating your goal…" screen. Asks the model for a plan while the dots bounce,
 // then replaces itself with the plan screen so Back from the plan returns to the form.
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import {
-  Animated,
-  Easing,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BouncingDots } from "../../components/LoadingScreen";
 import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import { newStepId, saveDraft } from "../../data/planStore";
 import { generatePlan, type GoalInput } from "../../lib/generatePlan";
-import { colors, radius, weight } from "../../theme";
+import { colors, weight } from "../../theme";
 
 type Params = {
   goal: string;
@@ -94,63 +88,6 @@ export default function GoalLoading() {
   );
 }
 
-function BouncingDots() {
-  const dots = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
-
-  useEffect(() => {
-    const bounce = (v: Animated.Value) =>
-      Animated.sequence([
-        Animated.timing(v, {
-          toValue: 1,
-          duration: 300,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(v, {
-          toValue: 0,
-          duration: 300,
-          easing: Easing.in(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]);
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.stagger(150, dots.map(bounce)),
-        Animated.delay(200),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [dots]);
-
-  return (
-    <View style={styles.dots} accessibilityLabel="Loading">
-      {dots.map((v, i) => (
-        <Animated.View
-          key={i}
-          style={[
-            styles.dot,
-            {
-              opacity: v.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.5, 1],
-              }),
-              transform: [
-                {
-                  translateY: v.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0, -6],
-                  }),
-                },
-              ],
-            },
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -165,19 +102,6 @@ const styles = StyleSheet.create({
     color: colors.heading,
     marginTop: 28,
     textAlign: "center",
-  },
-  dots: {
-    flexDirection: "row",
-    gap: 6,
-    marginTop: 18,
-    height: 16,
-    alignItems: "flex-end",
-  },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
   },
   error: {
     fontWeight: weight.light,

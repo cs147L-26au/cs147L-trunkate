@@ -3,6 +3,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import LoadingScreen from "../components/LoadingScreen";
 import SignIn from "../components/SignIn";
 import Walkthrough from "../components/Walkthrough";
 import { useSettings } from "../data/settingsStore";
@@ -13,7 +14,7 @@ import "../lib/reminders";
 
 SplashScreen.preventAutoHideAsync();
 
-// Keeps the splash screen up while signing back in, then shows the app, or the sign-in
+// Shows the loading screen while signing back in, then the app, or the sign-in
 // screen if nobody is signed in on this device or the account has no first name yet,
 // then the walkthrough right after each sign-in.
 export default function RootLayout() {
@@ -23,18 +24,19 @@ export default function RootLayout() {
   const walkthrough = useWalkthrough();
 
   useEffect(() => {
-    restoreSession().finally(() => {
-      setReady(true);
-      SplashScreen.hideAsync();
-    });
+    // Swap the native splash for the animated loading screen right away, and keep that
+    // up for at least a moment so it doesn't just flash.
+    SplashScreen.hideAsync();
+    const minimum = new Promise((r) => setTimeout(r, 800));
+    Promise.all([restoreSession(), minimum]).finally(() => setReady(true));
   }, []);
-
-  if (!ready) return null;
 
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {!sunetId || !name ? (
+      {!ready ? (
+        <LoadingScreen title="Getting your goals…" />
+      ) : !sunetId || !name ? (
         <SignIn />
       ) : walkthrough ? (
         <Walkthrough />

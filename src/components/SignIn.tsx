@@ -5,6 +5,7 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import { updateSettings } from "../data/settingsStore";
 import { signIn, useSunetId } from "../lib/session";
 import { colors, radius, weight } from "../theme";
+import LoadingScreen from "./LoadingScreen";
 import Mascot from "./Mascot";
 import PrimaryButton from "./PrimaryButton";
 
@@ -25,6 +26,8 @@ export default function SignIn() {
     setBusy(false);
     setValue("");
   };
+
+  if (busy) return <LoadingScreen title="Loading your goals…" />;
 
   return (
     <View style={styles.screen}>
@@ -50,7 +53,7 @@ export default function SignIn() {
         accessibilityLabel={signedIn ? "First name" : "SUNet ID"}
       />
       <PrimaryButton
-        title={signedIn ? "Get started" : busy ? "Signing in…" : "Sign in"}
+        title={signedIn ? "Get started" : "Sign in"}
         onPress={submit}
         disabled={!valid || busy}
       />
