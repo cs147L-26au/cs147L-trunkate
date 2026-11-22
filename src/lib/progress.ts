@@ -71,7 +71,7 @@ export function formatMinutes(value: number) {
 }
 
 // Everything the journey card needs for one plan. `stepsDone` is how many step
-// milestones have been reached, which the Upcoming tab shows too.
+// milestones have been reached, which the Goals tab shows too.
 export function journey(plan: Plan, completions: Completion[]) {
   const perDay = minutesPerDay(plan.commitment);
   const done = completions.filter((c) => c.goalId === plan.id).length * perDay;
@@ -96,4 +96,23 @@ export function journey(plan: Plan, completions: Completion[]) {
     progressLabel: `${formatMinutes(done)} of ${formatMinutes(total)}`,
     stepsDone: currentIndex,
   };
+}
+
+// Every check-off, newest first and grouped by day, with the step that was being worked
+// on that day (the first step not yet due). Check-offs for deleted goals are left out.
+export function doneHistory(plans: Plan[], completions: Completion[]) {
+  const byId = new Map(plans.map((p) => [p.id, p]));
+  const days = new Map<
+    string,
+    { plan: Plan; step: Plan["steps"][number] | undefined }[]
+  >();
+  const sorted = [...completions].sort((a, b) => b.date.localeCompare(a.date));
+  for (const c of sorted) {
+    const plan = byId.get(c.goalId);
+    if (!plan) continue;
+    const step =
+      plan.steps.find((s) => s.dueDate >= c.date) ?? plan.steps.at(-1);
+    days.set(c.date, [...(days.get(c.date) ?? []), { plan, step }]);
+  }
+  return [...days].map(([date, items]) => ({ date, items }));
 }

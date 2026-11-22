@@ -1,5 +1,5 @@
 // Store for goal plans. A plan starts as a draft when the LLM generates it,
-// and shows up on Home and Upcoming once "Save plan" marks it saved.
+// and shows up on Today and Goals once "Save plan" marks it saved.
 // Reads come from memory; saved plans and reminders are written through to Supabase
 // and loaded back by loadPlanStore() when the app starts. Drafts stay on the device.
 import { useSyncExternalStore } from "react";
@@ -54,7 +54,7 @@ export function saveDraft(
   return draft;
 }
 
-// Saves edits to a plan and adds it to Home/Upcoming.
+// Saves edits to a plan and adds it to Today/Goals.
 export function savePlan(id: string, steps: Plan["steps"]) {
   const plan = plans.get(id);
   if (!plan) return;

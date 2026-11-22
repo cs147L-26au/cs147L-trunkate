@@ -1,5 +1,5 @@
 // "Your plan": the goal's steps, each with a pencil to edit it.
-// "Save plan" adds the plan to Home and Upcoming (or updates it if it's already there).
+// "Save plan" adds the plan to Today and Goals (or updates it if it's already there).
 // Shows a plan the LLM just generated or one already saved (both from planStore).
 // `step` in the params opens that step's editor right away.
 // "Want changes?" sends feedback in your own words to the LLM, which rewrites the steps
@@ -100,7 +100,7 @@ export default function PlanGoal() {
       : null;
 
   // Every edit is stored right away (so the banner is true even if you leave with Back),
-  // without adding a draft plan to Home/Upcoming — that still happens on "Save plan".
+  // without adding a draft plan to Today/Goals — that still happens on "Save plan".
   const applyEdit = (next: Step[]) => {
     setSteps(next);
     if (initial.stored) updateSteps(goalId, next);

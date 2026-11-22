@@ -1,5 +1,5 @@
-// Settings tab: each goal's reminder schedule, notification preferences, streaks, account
-// and Start over.
+// Settings tab: app preferences only (notifications, quiet hours, streaks, account,
+// walkthrough, Start over). Each goal's reminders are on its plan in the Goals tab.
 import * as Notifications from "expo-notifications";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
@@ -17,9 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronRight } from "../../components/Icons";
 import PrimaryButton from "../../components/PrimaryButton";
 import { formatHour } from "../../components/TimePickerModal";
-import { useReminders, useSavedPlans } from "../../data/planStore";
 import { updateSettings, useSettings } from "../../data/settingsStore";
-import { describeSchedule, ensurePermission } from "../../lib/reminders";
+import { ensurePermission } from "../../lib/reminders";
 import { syncAllReminders } from "../../lib/reminderSync";
 import { setWalkthrough, signOut, useSunetId } from "../../lib/session";
 import { startOver } from "../../lib/startOver";
@@ -28,7 +27,6 @@ import { colors, radius, weight } from "../../theme";
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const settings = useSettings();
-  const plans = useSavedPlans();
   const sunetId = useSunetId();
   const [permitted, setPermitted] = useState(true);
 
@@ -81,19 +79,6 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        {plans.length > 0 && (
-          <Section title="Goal schedules">
-            {plans.map((p, i) => (
-              <GoalScheduleRow
-                key={p.id}
-                goalId={p.id}
-                title={p.goal}
-                divider={i > 0}
-              />
-            ))}
-          </Section>
-        )}
-
         <Section title="Notification preferences">
           <Row
             title="Allow notifications"
@@ -160,35 +145,6 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
     </View>
-  );
-}
-
-function GoalScheduleRow({
-  goalId,
-  title,
-  divider,
-}: {
-  goalId: string;
-  title: string;
-  divider: boolean;
-}) {
-  const reminders = useReminders(goalId);
-  return (
-    <Row
-      divider={divider}
-      title={title}
-      subtitle={
-        reminders
-          ? describeSchedule(reminders.days, reminders.time)
-          : "No reminders"
-      }
-      onPress={() =>
-        router.push({
-          pathname: "/goal/reminders",
-          params: { goalId, mode: "edit" },
-        })
-      }
-    />
   );
 }
 

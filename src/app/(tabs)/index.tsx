@@ -1,13 +1,15 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Plus } from "../../components/Icons";
+import AddGoalButton from "../../components/AddGoalButton";
 import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import JourneyCard from "../../components/home/JourneyCard";
 import StreakCard from "../../components/home/StreakCard";
-import TodayStepCard from "../../components/home/TodayStepCard";
+import TodayChecklist, {
+  type ChecklistItem,
+} from "../../components/home/TodayChecklist";
 import WeekCard from "../../components/home/WeekCard";
 import {
   isDone,
@@ -22,7 +24,7 @@ import {
 import { useSettings } from "../../data/settingsStore";
 import { toISODate } from "../../lib/dates";
 import { journey, streak, thisWeek } from "../../lib/progress";
-import { colors, radius, shadow, weight } from "../../theme";
+import { colors, weight } from "../../theme";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -33,22 +35,25 @@ export default function HomeScreen() {
   // Bumped each time a step is checked off, to make the elephant cheer.
   const [cheers, setCheers] = useState(0);
 
-  // The step each saved goal is working toward, in the order goals were saved.
-  // Checking one off records today as done for that goal.
-  const todaySteps = plans.flatMap((plan) => {
+  // Checking a goal's step off records today as done for that goal, and the elephant cheers.
+  const toggle = (goalId: string) => {
+    if (!isDone(completions, goalId, today)) setCheers((n) => n + 1);
+    toggleCompletion(goalId);
+  };
+
+  // Today's checklist: the step each goal is working toward, in the order goals were saved.
+  const checklist: ChecklistItem[] = plans.flatMap((plan) => {
     const step = currentStep(plan);
     return step
       ? [
           {
-            key: step.id,
+            key: plan.id,
             title: step.title,
             detail: step.detail,
+            goal: plan.goal,
             duration: commitmentLabel(plan),
             done: isDone(completions, plan.id, today),
-            onToggle: () => {
-              if (!isDone(completions, plan.id, today)) setCheers((n) => n + 1);
-              toggleCompletion(plan.id);
-            },
+            onToggle: () => toggle(plan.id),
           },
         ]
       : [];
@@ -72,6 +77,13 @@ export default function HomeScreen() {
         {showStreaks && <StreakCard days={streak(completions)} />}
         <WeekCard days={thisWeek(completions, plans)} />
 
+        {checklist.length > 0 && (
+          <>
+            <Text style={styles.sectionLabel}>Today’s tasks</Text>
+            <TodayChecklist items={checklist} />
+          </>
+        )}
+
         {plans.length === 0 && (
           <View style={styles.empty}>
             <Mascot size={72} sparkle />
@@ -81,19 +93,13 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {plans.length > 0 && (
+          <Text style={styles.sectionLabel}>Your journeys</Text>
+        )}
         {plans.map((plan) => {
           const { stepsDone, ...props } = journey(plan, completions);
           return <JourneyCard key={plan.id} title={plan.goal} {...props} />;
         })}
-
-        {todaySteps.length > 0 && (
-          <View style={styles.todayList}>
-            <Text style={styles.sectionLabel}>Today’s step</Text>
-            {todaySteps.map(({ key, ...step }) => (
-              <TodayStepCard key={key} {...step} />
-            ))}
-          </View>
-        )}
 
         {plans.length > 0 && (
           <PrimaryButton
@@ -104,14 +110,7 @@ export default function HomeScreen() {
         )}
       </ScrollView>
 
-      <Pressable
-        style={styles.fab}
-        onPress={() => router.push("/goal/new")}
-        accessibilityRole="button"
-        accessibilityLabel="Add goal"
-      >
-        <Plus size={24} />
-      </Pressable>
+      <AddGoalButton />
     </View>
   );
 }
@@ -138,25 +137,10 @@ const styles = StyleSheet.create({
     color: colors.text,
     textAlign: "center",
   },
-  todayList: { gap: 12 },
   sectionLabel: {
-    fontSize: 17,
-    fontWeight: weight.regular,
-    color: colors.muted,
-    marginBottom: 0,
-    marginTop: 4,
-  },
-  fab: {
-    position: "absolute",
-    right: 20,
-    bottom: 44,
-    width: 72,
-    height: 72,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    ...shadow,
-    shadowOpacity: 0.2,
+    fontSize: 24,
+    fontWeight: weight.bold,
+    color: colors.heading,
+    marginTop: 8,
   },
 });

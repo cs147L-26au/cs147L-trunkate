@@ -1,0 +1,316 @@
+// Goals tab: your goals (tap one for its plan, steps and reminders), then a switch between
+// "Upcoming" (what's left: due today and next up) and "Done" (every check-off, by day).
+// Checking a step off on Today moves it from Upcoming to Done.
+import { router } from "expo-router";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AddGoalButton from "../../components/AddGoalButton";
+import Card from "../../components/Card";
+import { Check } from "../../components/Icons";
+import Mascot from "../../components/Mascot";
+import GoalCard from "../../components/upcoming/GoalCard";
+import NextStepCard from "../../components/upcoming/NextStepCard";
+import { useCompletions } from "../../data/completionStore";
+import { currentStep, useSavedPlans } from "../../data/planStore";
+import {
+  addDays,
+  formatShortDate,
+  parseISODate,
+  toISODate,
+} from "../../lib/dates";
+import { doneHistory, journey } from "../../lib/progress";
+import { colors, radius, weight } from "../../theme";
+
+const openPlan = (goalId: string) =>
+  router.push({ pathname: "/plan/[goalId]", params: { goalId } });
+
+const editStep = (goalId: string, step: string) =>
+  router.push({ pathname: "/plan/[goalId]", params: { goalId, step } });
+
+type ListView = "upcoming" | "done";
+
+export default function GoalsScreen() {
+  const insets = useSafeAreaInsets();
+  const plans = useSavedPlans();
+  const completions = useCompletions();
+  const [view, setView] = useState<ListView>("upcoming");
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 12 },
+        ]}
+      >
+        <Text style={styles.title}>Goals</Text>
+
+        {plans.length === 0 ? (
+          <View style={styles.empty}>
+            <Mascot size={120} />
+            <Text style={styles.emptyText}>
+              No goals yet. Tap + to add your first one.
+            </Text>
+          </View>
+        ) : (
+          <>
+            <View style={styles.section}>
+              {plans.map((plan) => (
+                <GoalCard
+                  key={plan.id}
+                  title={plan.goal}
+                  due={formatShortDate(plan.deadline)}
+                  stepsDone={journey(plan, completions).stepsDone}
+                  stepsTotal={plan.steps.length}
+                  onPress={() => openPlan(plan.id)}
+                />
+              ))}
+            </View>
+
+            <Segmented value={view} onChange={setView} />
+            {view === "upcoming" ? <UpcomingList /> : <DoneList />}
+          </>
+        )}
+      </ScrollView>
+
+      <AddGoalButton />
+    </View>
+  );
+}
+
+// Two-way switch between Upcoming and Done.
+function Segmented({
+  value,
+  onChange,
+}: {
+  value: ListView;
+  onChange: (v: ListView) => void;
+}) {
+  const options: { key: ListView; label: string }[] = [
+    { key: "upcoming", label: "Upcoming" },
+    { key: "done", label: "Done" },
+  ];
+  return (
+    <View style={styles.segmented} accessibilityRole="tablist">
+      {options.map((o) => {
+        const active = value === o.key;
+        return (
+          <Pressable
+            key={o.key}
+            onPress={() => onChange(o.key)}
+            style={[styles.segment, active && styles.segmentActive]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+          >
+            <Text
+              style={[styles.segmentText, active && styles.segmentTextActive]}
+            >
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// What's left: steps due today and the step each goal is working toward. Goals already
+// checked off today are finished for the day and drop off until tomorrow.
+function UpcomingList() {
+  const plans = useSavedPlans();
+  const completions = useCompletions();
+  const today = toISODate(new Date());
+  const finished = new Set(
+    completions.filter((c) => c.date === today).map((c) => c.goalId),
+  );
+  const open = plans.filter((plan) => !finished.has(plan.id));
+
+  const dueToday = open.flatMap((plan) =>
+    plan.steps
+      .map((step, i) => ({ plan, step, number: i + 1 }))
+      .filter(({ step }) => step.dueDate === today),
+  );
+  const upNext = open.flatMap((plan) => {
+    const step = currentStep(plan);
+    return step && step.dueDate !== today
+      ? [{ plan, step, number: plan.steps.indexOf(step) + 1 }]
+      : [];
+  });
+  const dueLabel = (dueDate: string) => {
+    const d = parseISODate(dueDate);
+    return d ? `Due ${formatShortDate(d)}` : undefined;
+  };
+
+  if (dueToday.length === 0 && upNext.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <Mascot size={120} />
+        <Text style={styles.emptyText}>
+          {finished.size > 0
+            ? "All done for today. Nice work!"
+            : "Nothing left to do. Enjoy the break!"}
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <>
+      {dueToday.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Due today</Text>
+          {dueToday.map(({ plan, step, number }) => (
+            <NextStepCard
+              key={step.id}
+              number={number}
+              title={step.title}
+              detail={step.detail}
+              due={plan.goal}
+              onEdit={() => editStep(plan.id, step.id)}
+            />
+          ))}
+        </View>
+      )}
+      {upNext.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Next up</Text>
+          {upNext.map(({ plan, step, number }) => (
+            <NextStepCard
+              key={step.id}
+              number={number}
+              title={step.title}
+              detail={step.detail}
+              due={`${plan.goal} · ${dueLabel(step.dueDate) ?? ""}`}
+              onEdit={() => editStep(plan.id, step.id)}
+            />
+          ))}
+        </View>
+      )}
+    </>
+  );
+}
+
+// "Today", "Yesterday", or "Mon, Nov 17".
+function dayLabel(iso: string) {
+  const today = new Date();
+  if (iso === toISODate(today)) return "Today";
+  if (iso === toISODate(addDays(today, -1))) return "Yesterday";
+  const d = parseISODate(iso);
+  return d
+    ? d.toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      })
+    : iso;
+}
+
+// Every check-off, newest day first.
+function DoneList() {
+  const plans = useSavedPlans();
+  const completions = useCompletions();
+  const days = doneHistory(plans, completions);
+  const total = days.reduce((n, d) => n + d.items.length, 0);
+
+  if (days.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <Mascot size={120} />
+        <Text style={styles.emptyText}>
+          Nothing checked off yet. Finished steps show up here.
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <>
+      <Text style={styles.sectionLabel}>
+        {total} check-off{total === 1 ? "" : "s"} so far
+      </Text>
+      {days.map(({ date, items }) => (
+        <View key={date} style={styles.section}>
+          <Text style={styles.sectionLabel}>{dayLabel(date)}</Text>
+          <Card style={styles.doneCard}>
+            {items.map(({ plan, step }, i) => (
+              <Pressable
+                key={plan.id}
+                onPress={() => openPlan(plan.id)}
+                style={[styles.doneRow, i > 0 && styles.doneDivider]}
+                accessibilityRole="button"
+              >
+                <View style={styles.doneCheck}>
+                  <Check size={12} />
+                </View>
+                <View style={styles.doneText}>
+                  <Text style={styles.doneTitle}>
+                    {step?.title ?? plan.goal}
+                  </Text>
+                  <Text style={styles.doneGoal}>{plan.goal}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </Card>
+        </View>
+      ))}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: 20, paddingBottom: 120, gap: 24 },
+  title: { fontSize: 34, fontWeight: weight.bold, color: colors.heading },
+  empty: { alignItems: "center", gap: 12, marginTop: 8 },
+  emptyText: {
+    fontWeight: weight.regular,
+    fontSize: 17,
+    color: colors.text,
+    textAlign: "center",
+  },
+  section: { gap: 14 },
+  sectionLabel: {
+    fontSize: 15,
+    fontWeight: weight.regular,
+    color: colors.muted,
+  },
+  segmented: {
+    flexDirection: "row",
+    backgroundColor: colors.border, // soft neutral track, so it doesn't compete with the cards
+    borderRadius: radius.md, // a control, like buttons and the tab highlight
+    padding: 4,
+  },
+  segment: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 10,
+    borderRadius: radius.md - 4, // nested inside the 4px padding
+  },
+  segmentActive: { backgroundColor: colors.surface },
+  segmentText: {
+    fontSize: 16,
+    fontWeight: weight.medium,
+    color: colors.muted,
+  },
+  segmentTextActive: { color: colors.heading, fontWeight: weight.semibold },
+  doneCard: { paddingVertical: 4, paddingHorizontal: 18 },
+  doneRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingVertical: 14,
+  },
+  doneDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  doneCheck: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    backgroundColor: colors.green,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  doneText: { flex: 1, gap: 2 },
+  doneTitle: { fontSize: 16, fontWeight: weight.semibold, color: colors.text },
+  doneGoal: { fontSize: 14, fontWeight: weight.regular, color: colors.muted },
+});
