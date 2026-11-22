@@ -52,7 +52,7 @@ export default function RemindersScreen() {
     mode?: "edit";
   }>();
   const editing = mode === "edit";
-  // Works for saved plans and for the sample goals from mockData.
+  // Works for any saved plan.
   const goalTitle = titleFor(goalId);
   const existing = getReminders(goalId);
 

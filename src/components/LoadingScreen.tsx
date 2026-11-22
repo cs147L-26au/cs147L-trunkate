@@ -2,7 +2,15 @@
 // Shown while the app signs back in and loads your data, and while signing in.
 // BouncingDots is also used by the "Trunkating your goal…" screen.
 import { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  Easing,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { colors, radius, weight } from "../theme";
 import Mascot from "./Mascot";
 
@@ -16,7 +24,8 @@ export default function LoadingScreen({ title }: { title: string }) {
   );
 }
 
-export function BouncingDots() {
+// `style` adjusts the row, e.g. to drop the top margin when the dots sit beside text.
+export function BouncingDots({ style }: { style?: StyleProp<ViewStyle> }) {
   const dots = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
 
   useEffect(() => {
@@ -46,7 +55,7 @@ export function BouncingDots() {
   }, [dots]);
 
   return (
-    <View style={styles.dots} accessibilityLabel="Loading">
+    <View style={[styles.dots, style]} accessibilityLabel="Loading">
       {dots.map((v, i) => (
         <Animated.View
           key={i}

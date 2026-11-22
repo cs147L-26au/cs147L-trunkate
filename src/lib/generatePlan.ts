@@ -17,31 +17,46 @@ const MODEL = "openai/gpt-6-luna";
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 const TIMEOUT_MS = 60_000;
 
-const PlanSchema = z.object({
-  steps: z
-    .array(
-      z.object({
-        title: z.string().min(1),
-        detail: z.string(),
-        dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      }),
-    )
-    .min(1),
+export const StepSchema = z.object({
+  title: z.string().min(1),
+  detail: z.string(),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
-export type PlanStep = z.infer<typeof PlanSchema>["steps"][number];
+const PlanSchema = z.object({ steps: z.array(StepSchema).min(1) });
 
-const SYSTEM = `You are Trunkate, a friendly coach that breaks big goals into small, doable steps.
+export type PlanStep = z.infer<typeof StepSchema>;
+
+const SYSTEM = `You are Trunkate, a coach who turns one specific goal into a specific, doable plan.
 Given a goal, a deadline and how much the person can commit, return 4 to 7 steps in order.
-- The first step is usually getting set up (gear, accounts, a place, a plan).
+
+Make every step specific to THIS goal, never generic:
+- Name the real thing to do: distances, reps, pages, dollar amounts, named techniques,
+  tools, apps, books or places that fit the goal. "Run 3 x 1 mile at an easy pace" beats "Start running".
+- Each step has a clear way to know it's done (a number reached, a thing made, a session finished).
+- Each step builds on the last, so progress is visible: say what's harder or new compared to before.
+- Never use filler steps like "Stay consistent", "Track your progress", "Stay motivated",
+  "Review your plan" or "Keep going". Every step must be real work toward the goal.
+- The first step gets them set up with the exact gear, accounts or materials this goal needs.
 - Each step's work must fit the stated commitment (time per day, or money per week for savings goals).
+- For savings goals, give running totals and concrete ways to free up that money.
+
+Format:
 - Titles are short (2-4 words), or a time range such as "Weeks 3–6".
-- Details are one plain sentence, under 15 words, with concrete numbers where they help.
+- Details are one plain sentence, under 20 words.
 - Due dates are spread out from today to the deadline; the last step is due on the deadline.
-- For savings goals, include running totals so the person can see the target being reached.
 
 Reply with only a JSON object, no other text, in exactly this shape:
-{"steps": [{"title": "Get set up", "detail": "Running shoes, a free running app, a 1-mile loop near home", "dueDate": "YYYY-MM-DD"}]}`;
+{"steps": [{"title": "Get set up", "detail": "Buy running shoes, install Strava and map a flat 1-mile loop near home.", "dueDate": "YYYY-MM-DD"}]}`;
+
+// Used after the first plan: the person's feedback in their own words, applied to the
+// current steps. Same rules as SYSTEM, plus a short reply about what changed.
+const REFINE = `${SYSTEM.slice(0, SYSTEM.indexOf("Reply with only"))}
+You already made a plan and the person has feedback. Rewrite the plan to follow their
+feedback closely, keeping what they didn't ask to change. Return the whole plan.
+
+Reply with only a JSON object, no other text, in exactly this shape:
+{"reply": "One friendly sentence under 25 words saying what you changed.", "steps": [{"title": "…", "detail": "…", "dueDate": "YYYY-MM-DD"}]}`;
 
 // Free models sometimes wrap JSON in ``` fences or add a sentence around it.
 function extractJSON(text: string): unknown {
@@ -51,7 +66,9 @@ function extractJSON(text: string): unknown {
   return JSON.parse(text.slice(start, end + 1));
 }
 
-export async function generatePlan(input: GoalInput): Promise<PlanStep[]> {
+// Sends one system + user message to the model and returns the JSON object in its reply.
+// Throws an Error with a message that's fine to show the user. Also used by revisePlan.ts.
+export async function askModel(system: string, user: string): Promise<unknown> {
   const apiKey = process.env.EXPO_PUBLIC_OPENROUTER_API_KEY;
   if (!apiKey) {
     throw new Error(
@@ -75,17 +92,8 @@ export async function generatePlan(input: GoalInput): Promise<PlanStep[]> {
       body: JSON.stringify({
         model: MODEL,
         messages: [
-          { role: "system", content: SYSTEM },
-          {
-            role: "user",
-            content: [
-              `Goal: ${input.goal.trim()}`,
-              `Goal type: ${input.goalType}`,
-              `Commitment: ${input.commitment}`,
-              `Today: ${toISODate(new Date())}`,
-              `Deadline: ${toISODate(input.deadline)}`,
-            ].join("\n"),
-          },
+          { role: "system", content: system },
+          { role: "user", content: user },
         ],
       }),
     });
@@ -117,8 +125,53 @@ export async function generatePlan(input: GoalInput): Promise<PlanStep[]> {
     throw new Error("Got an empty reply. Please try again.");
 
   try {
-    return PlanSchema.parse(extractJSON(text)).steps;
+    return extractJSON(text);
   } catch {
-    throw new Error("Couldn't read the plan. Please try again.");
+    throw new Error("Couldn't read the reply. Please try again.");
   }
+}
+
+const describeGoal = (input: GoalInput) => [
+  `Goal: ${input.goal.trim()}`,
+  `Goal type: ${input.goalType}`,
+  `Commitment: ${input.commitment}`,
+  `Today: ${toISODate(new Date())}`,
+  `Deadline: ${toISODate(input.deadline)}`,
+];
+
+export async function generatePlan(input: GoalInput): Promise<PlanStep[]> {
+  const reply = await askModel(SYSTEM, describeGoal(input).join("\n"));
+  const parsed = PlanSchema.safeParse(reply);
+  if (!parsed.success)
+    throw new Error("Couldn't read the plan. Please try again.");
+  return parsed.data.steps;
+}
+
+const RefineSchema = z.object({
+  reply: z.string().min(1),
+  steps: z.array(StepSchema).min(1),
+});
+
+// Rewrites a plan from the person's feedback ("I can only run on weekends").
+// Returns the new steps and a one-sentence reply to show them.
+export async function refinePlan(
+  input: GoalInput,
+  steps: PlanStep[],
+  feedback: string,
+): Promise<{ reply: string; steps: PlanStep[] }> {
+  const reply = await askModel(
+    REFINE,
+    [
+      ...describeGoal(input),
+      "Current plan:",
+      ...steps.map(
+        (s, i) => `${i + 1}. ${s.title} (due ${s.dueDate}): ${s.detail}`,
+      ),
+      `Feedback: ${feedback.trim()}`,
+    ].join("\n"),
+  );
+  const parsed = RefineSchema.safeParse(reply);
+  if (!parsed.success)
+    throw new Error("Couldn't read the new plan. Please try again.");
+  return parsed.data;
 }

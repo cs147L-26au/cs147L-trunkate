@@ -38,7 +38,7 @@ function emit() {
 // Step ids count up ("step-1", "step-2", ...), so they also record the order steps were created.
 let nextId = 1;
 export const newStepId = () => `step-${nextId++}`;
-// Creation order for a step id. Sample steps from mockData have other ids and count as oldest.
+// Creation order for a step id. Ids in another format count as oldest.
 export const stepOrder = (id: string) =>
   Number(/^step-(\d+)$/.exec(id)?.[1] ?? 0);
 

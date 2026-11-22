@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import Mascot from "../../components/Mascot";
 import ScreenFooter from "../../components/ScreenFooter";
+import { reviewSession } from "../../lib/revisePlan";
 import { colors, weight } from "../../theme";
 
 export default function ReviewDone() {
@@ -10,7 +11,11 @@ export default function ReviewDone() {
       <View style={styles.center}>
         <Mascot size={140} />
         <Text style={styles.title}>Week reviewed!</Text>
-        <Text style={styles.subtitle}>Your plan is updated.</Text>
+        <Text style={styles.subtitle}>
+          {reviewSession.results.some((r) => r.applied)
+            ? "Your plan is updated."
+            : "Keep up the good work."}
+        </Text>
       </View>
 
       <ScreenFooter
