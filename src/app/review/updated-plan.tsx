@@ -60,10 +60,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  first: { borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
+  first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   last: {
-    borderBottomLeftRadius: radius.md,
-    borderBottomRightRadius: radius.md,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
     borderBottomWidth: 0,
   },
   moved: { backgroundColor: colors.lavender },

@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, radius } from "../../theme";
 import Card from "../Card";
 import { Check, Clock } from "../Icons";
 
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   circle: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: radius.pill,
     borderWidth: 2,
     borderColor: colors.primarySoft,
     alignItems: "center",

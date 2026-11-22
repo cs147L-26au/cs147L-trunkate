@@ -21,7 +21,7 @@ import {
 import { useSettings } from "../../data/settingsStore";
 import { toISODate } from "../../lib/dates";
 import { journey, streak, thisWeek } from "../../lib/progress";
-import { colors, shadow } from "../../theme";
+import { colors, radius, shadow } from "../../theme";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -90,6 +90,7 @@ export default function HomeScreen() {
 
         {plans.length > 0 && (
           <PrimaryButton
+            variant="secondary"
             title="Start weekly review"
             onPress={() => router.push("/review/step-1")}
           />
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
     bottom: 44,
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",

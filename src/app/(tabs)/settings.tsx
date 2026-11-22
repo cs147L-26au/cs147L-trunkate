@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   signedInAs: { fontSize: 15, color: colors.muted, textAlign: "center" },
   group: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     overflow: "hidden",
   },
   row: {

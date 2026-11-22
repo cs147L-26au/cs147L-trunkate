@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, radius } from "../../theme";
 import Card from "../Card";
 import { Flame } from "../Icons";
 
@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 60,
     height: 60,
-    borderRadius: 14,
+    borderRadius: radius.md,
     backgroundColor: colors.lavender,
     alignItems: "center",
     justifyContent: "center",

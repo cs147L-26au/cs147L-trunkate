@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, radius } from "../../theme";
 import Card from "../Card";
 import Mascot from "../Mascot";
 
@@ -129,14 +129,14 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: NODE_ROW_TOP + HALO / 2 - 4,
     height: 8,
-    borderRadius: 4,
+    borderRadius: radius.pill,
     backgroundColor: colors.border,
   },
   trackDone: { backgroundColor: colors.green },
   halo: {
     width: HALO,
     height: HALO,
-    borderRadius: HALO / 2,
+    borderRadius: radius.pill,
     backgroundColor: colors.lavender,
     alignItems: "center",
     justifyContent: "center",
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   node: {
     width: 18,
     height: 18,
-    borderRadius: 9,
+    borderRadius: radius.pill,
     borderWidth: 2,
     borderColor: colors.surface,
   },

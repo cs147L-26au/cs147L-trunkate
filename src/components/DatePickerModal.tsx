@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   day: {
     width: 38,
     height: 38,
-    borderRadius: 19,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },

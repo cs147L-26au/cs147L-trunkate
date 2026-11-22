@@ -40,10 +40,10 @@ const frequencyFor = (days?: DayKey[]): Frequency | null =>
   !days?.length
     ? null
     : days.length === 7
-    ? "Daily"
-    : days.length === 1
-    ? "Weekly"
-    : "Few times a week";
+      ? "Daily"
+      : days.length === 1
+        ? "Weekly"
+        : "Few times a week";
 
 export default function RemindersScreen() {
   const insets = useSafeAreaInsets();
@@ -57,11 +57,11 @@ export default function RemindersScreen() {
   const existing = getReminders(goalId);
 
   const [frequency, setFrequency] = useState<Frequency | null>(() =>
-    frequencyFor(existing?.days)
+    frequencyFor(existing?.days),
   );
   const [days, setDays] = useState<DayKey[]>(existing?.days ?? []);
   const [time, setTime] = useState<TimeOfDay>(
-    existing?.time ?? { hour: 6, minute: 0 }
+    existing?.time ?? { hour: 6, minute: 0 },
   );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -86,7 +86,7 @@ export default function RemindersScreen() {
     setDays(
       on
         ? days.filter((d) => d !== day)
-        : ALL_DAYS.filter((d) => d === day || days.includes(d))
+        : ALL_DAYS.filter((d) => d === day || days.includes(d)),
     );
   };
 
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 14, fontWeight: "500", color: colors.muted, marginTop: 22 },
   notice: {
     backgroundColor: colors.lavender,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: 16,
     gap: 10,
   },

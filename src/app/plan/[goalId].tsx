@@ -30,7 +30,7 @@ import {
 } from "../../data/planStore";
 import { describeReminders } from "../../lib/reminders";
 import { formatShortDate, parseISODate } from "../../lib/dates";
-import { colors } from "../../theme";
+import { colors, radius } from "../../theme";
 
 type Step = StepDraft & { id: string };
 
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   remindersEdit: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     backgroundColor: colors.lavender,
     alignItems: "center",
     justifyContent: "center",

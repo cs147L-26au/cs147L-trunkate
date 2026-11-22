@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../theme";
+import { colors, radius } from "../theme";
 
 type Props = { step: number; total: number };
 
@@ -25,13 +25,13 @@ const styles = StyleSheet.create({
   active: {
     width: 30,
     height: 9,
-    borderRadius: 5,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
   },
   inactive: {
     width: 9,
     height: 9,
-    borderRadius: 5,
+    borderRadius: radius.pill,
     backgroundColor: colors.border,
   },
 });

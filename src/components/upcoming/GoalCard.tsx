@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, radius } from "../../theme";
 import Card from "../Card";
 
 type Props = {
@@ -66,9 +66,9 @@ const styles = StyleSheet.create({
   percent: { fontSize: 19, fontWeight: "700", color: colors.green },
   track: {
     height: 8,
-    borderRadius: 4,
+    borderRadius: radius.pill,
     backgroundColor: colors.border,
     overflow: "hidden",
   },
-  fill: { height: 8, borderRadius: 4, backgroundColor: colors.green },
+  fill: { height: 8, borderRadius: radius.pill, backgroundColor: colors.green },
 });

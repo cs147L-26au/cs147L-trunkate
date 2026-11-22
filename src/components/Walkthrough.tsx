@@ -16,7 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSettings } from "../data/settingsStore";
 import { setWalkthrough } from "../lib/session";
-import { colors } from "../theme";
+import { colors, radius } from "../theme";
 import JourneyCard from "./home/JourneyCard";
 import TodayStepCard from "./home/TodayStepCard";
 import Mascot from "./Mascot";
@@ -182,7 +182,12 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 20,
   },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.border,
+  },
   dotActive: { width: 24, backgroundColor: colors.primary },
   footer: { paddingHorizontal: 24 },
 });

@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, radius } from "../../theme";
 import Card from "../Card";
 import { Pencil } from "../Icons";
 
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   number: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: radius.pill,
     backgroundColor: colors.lavender,
     alignItems: "center",
     justifyContent: "center",
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   edit: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     backgroundColor: colors.lavender,
     alignItems: "center",
     justifyContent: "center",

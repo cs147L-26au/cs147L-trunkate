@@ -28,7 +28,7 @@ export default function UpcomingScreen() {
   const dueToday = plans.flatMap((plan) =>
     plan.steps
       .map((step, i) => ({ plan, step, number: i + 1 }))
-      .filter(({ step }) => step.dueDate === today)
+      .filter(({ step }) => step.dueDate === today),
   );
   // The step each saved plan is working toward next.
   const upNext = plans.flatMap((plan) => {

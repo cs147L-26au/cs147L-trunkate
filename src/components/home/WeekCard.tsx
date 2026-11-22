@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View, ViewStyle } from "react-native";
 import type { DayStatus } from "../../lib/progress";
-import { colors } from "../../theme";
+import { colors, radius } from "../../theme";
 import Card from "../Card";
 import { Check } from "../Icons";
 
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   circle: {
     width: 42,
     height: 42,
-    borderRadius: 21,
+    borderRadius: radius.pill,
     borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   missedDot: {
     width: 9,
     height: 9,
-    borderRadius: 5,
+    borderRadius: radius.pill,
     backgroundColor: colors.gold,
   },
   date: { fontSize: 16, fontWeight: "800", color: colors.text },
@@ -102,6 +102,6 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendDot: { width: 10, height: 10, borderRadius: radius.pill },
   legendLabel: { fontSize: 15, color: colors.muted },
 });

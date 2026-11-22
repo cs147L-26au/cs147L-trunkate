@@ -14,7 +14,7 @@ import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import { newStepId, saveDraft } from "../../data/planStore";
 import { generatePlan, type GoalInput } from "../../lib/generatePlan";
-import { colors } from "../../theme";
+import { colors, radius } from "../../theme";
 
 type Params = {
   goal: string;
@@ -53,7 +53,7 @@ export default function GoalLoading() {
           setError(
             e instanceof Error
               ? e.message
-              : "Something went wrong. Try again and contact us if it does not improve."
+              : "Something went wrong. Try again and contact us if it does not improve.",
           );
       });
 
@@ -117,7 +117,7 @@ function BouncingDots() {
       Animated.sequence([
         Animated.stagger(150, dots.map(bounce)),
         Animated.delay(200),
-      ])
+      ]),
     );
     loop.start();
     return () => loop.stop();
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   dot: {
     width: 10,
     height: 10,
-    borderRadius: 5,
+    borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
   },
   error: {
