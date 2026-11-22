@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { Check, Clock } from "../Icons";
 
@@ -57,8 +57,13 @@ const styles = StyleSheet.create({
   },
   circleDone: { backgroundColor: colors.green, borderColor: colors.green },
   text: { flex: 1, gap: 6 },
-  title: { fontSize: 22, fontWeight: "700", color: colors.text },
-  detail: { fontSize: 16, lineHeight: 22, color: colors.muted },
+  title: { fontSize: 18, fontWeight: weight.semibold, color: colors.text },
+  detail: {
+    fontWeight: weight.regular,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.muted,
+  },
   meta: { flexDirection: "row", alignItems: "center", gap: 6 },
-  duration: { fontSize: 17, color: colors.muted },
+  duration: { fontWeight: weight.regular, fontSize: 15, color: colors.muted },
 });

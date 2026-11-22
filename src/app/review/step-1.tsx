@@ -6,7 +6,7 @@ import ScreenFooter from "../../components/ScreenFooter";
 import ScreenHeader from "../../components/ScreenHeader";
 import StepIndicator from "../../components/StepIndicator";
 import { reviewReasons } from "../../data/mockData";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 export default function ReviewStepOne() {
   const [selected, setSelected] = useState<string[]>([]);
@@ -65,16 +65,17 @@ export default function ReviewStepOne() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, gap: 20 },
-  question: { fontSize: 26, fontWeight: "800", color: colors.heading },
+  question: { fontSize: 26, fontWeight: weight.bold, color: colors.heading },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   label: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: weight.medium,
     color: colors.text,
     marginTop: 8,
     marginBottom: -8,
   },
   input: {
+    fontWeight: weight.light,
     backgroundColor: colors.surface,
     borderWidth: 2,
     borderColor: colors.border,

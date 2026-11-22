@@ -21,7 +21,7 @@ import {
 import { useSettings } from "../../data/settingsStore";
 import { toISODate } from "../../lib/dates";
 import { journey, streak, thisWeek } from "../../lib/progress";
-import { colors, radius, shadow } from "../../theme";
+import { colors, radius, shadow, weight } from "../../theme";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -122,15 +122,20 @@ const styles = StyleSheet.create({
   greeting: {
     flex: 1,
     fontSize: 34,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
   },
   empty: { alignItems: "center", gap: 12, paddingVertical: 12 },
-  emptyText: { fontSize: 17, color: colors.text, textAlign: "center" },
+  emptyText: {
+    fontWeight: weight.light,
+    fontSize: 17,
+    color: colors.text,
+    textAlign: "center",
+  },
   todayList: { gap: 12 },
   sectionLabel: {
     fontSize: 17,
-    fontWeight: "500",
+    fontWeight: weight.regular,
     color: colors.muted,
     marginBottom: 0,
     marginTop: 4,

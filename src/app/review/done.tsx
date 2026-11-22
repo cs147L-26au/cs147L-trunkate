@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import Mascot from "../../components/Mascot";
 import ScreenFooter from "../../components/ScreenFooter";
-import { colors } from "../../theme";
+import { colors, weight } from "../../theme";
 
 export default function ReviewDone() {
   return (
@@ -26,9 +26,9 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   title: {
     fontSize: 26,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     marginTop: 12,
   },
-  subtitle: { fontSize: 18, color: colors.muted },
+  subtitle: { fontWeight: weight.light, fontSize: 18, color: colors.muted },
 });

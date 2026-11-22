@@ -4,7 +4,7 @@ import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { updateSettings } from "../data/settingsStore";
 import { signIn, useSunetId } from "../lib/session";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 import Mascot from "./Mascot";
 import PrimaryButton from "./PrimaryButton";
 
@@ -70,11 +70,12 @@ const styles = StyleSheet.create({
   mascot: { alignItems: "center" },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     textAlign: "center",
   },
   input: {
+    fontWeight: weight.light,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1.5,

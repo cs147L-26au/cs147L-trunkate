@@ -30,3 +30,12 @@ export const shadow = {
   shadowOffset: { width: 0, height: 4 },
   elevation: 2,
 };
+
+// Font weights (system font), kept on the light side. Use these instead of numbers.
+export const weight = {
+  light: "300", // body text, hints, details, inputs
+  regular: "400", // labels, captions
+  medium: "500", // emphasis
+  semibold: "600", // card titles, buttons
+  bold: "700", // page headings
+} as const;

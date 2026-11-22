@@ -14,7 +14,7 @@ import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import { newStepId, saveDraft } from "../../data/planStore";
 import { generatePlan, type GoalInput } from "../../lib/generatePlan";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 type Params = {
   goal: string;
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     marginTop: 28,
     textAlign: "center",
@@ -180,6 +180,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   error: {
+    fontWeight: weight.light,
     fontSize: 16,
     color: colors.muted,
     textAlign: "center",
@@ -191,5 +192,5 @@ const styles = StyleSheet.create({
     gap: 18,
     alignItems: "center",
   },
-  link: { fontSize: 17, fontWeight: "700", color: colors.primary },
+  link: { fontSize: 17, fontWeight: weight.semibold, color: colors.primary },
 });

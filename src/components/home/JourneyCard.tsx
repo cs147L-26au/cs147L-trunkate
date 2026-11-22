@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import Mascot from "../Mascot";
 
@@ -115,8 +115,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  title: { flex: 1, fontSize: 20, fontWeight: "700", color: colors.heading },
-  progress: { fontSize: 14, fontWeight: "500", color: colors.muted },
+  title: {
+    flex: 1,
+    fontSize: 20,
+    fontWeight: weight.semibold,
+    color: colors.heading,
+  },
+  progress: { fontSize: 14, fontWeight: weight.regular, color: colors.muted },
   row: { flexDirection: "row" },
   column: { flex: 1, alignItems: "center" },
   above: {
@@ -154,6 +159,11 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.surface,
   },
-  label: { fontSize: 13, color: colors.muted, marginTop: 4 },
-  labelPassed: { color: colors.text, fontWeight: "700" },
+  label: {
+    fontWeight: weight.light,
+    fontSize: 13,
+    color: colors.muted,
+    marginTop: 4,
+  },
+  labelPassed: { color: colors.text, fontWeight: weight.semibold },
 });

@@ -1,7 +1,7 @@
 // Bottom nav from the design, used as the custom tab bar in app/(tabs)/_layout.tsx.
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 import { GearIcon, HomeIcon, ListIcon } from "./Icons";
 
 const tabs = [
@@ -63,6 +63,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   active: { backgroundColor: colors.lavender },
-  label: { fontSize: 13, fontWeight: "500", color: colors.text },
+  label: { fontSize: 13, fontWeight: weight.regular, color: colors.text },
   activeLabel: { color: colors.primary },
 });

@@ -18,7 +18,7 @@ import DatePickerModal from "../../components/DatePickerModal";
 import { CalendarIcon } from "../../components/Icons";
 import PrimaryButton from "../../components/PrimaryButton";
 import ScreenHeader from "../../components/ScreenHeader";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 const GOAL_TYPES = ["General", "Saving"] as const;
 type GoalType = (typeof GOAL_TYPES)[number];
@@ -176,14 +176,15 @@ export default function NewGoal() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 26 },
-  title: { fontSize: 28, fontWeight: "800", color: colors.heading },
+  title: { fontSize: 28, fontWeight: weight.bold, color: colors.heading },
   label: {
     fontSize: 17,
-    fontWeight: "600",
+    fontWeight: weight.medium,
     color: colors.text,
     marginBottom: 12,
   },
   smallLabel: {
+    fontWeight: weight.light,
     fontSize: 14,
     color: colors.muted,
     marginBottom: 12,
@@ -191,11 +192,16 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     marginBottom: 18,
   },
-  hint: { fontSize: 14, color: colors.muted, marginTop: 10 },
+  hint: {
+    fontWeight: weight.light,
+    fontSize: 14,
+    color: colors.muted,
+    marginTop: 10,
+  },
   field: {
     backgroundColor: colors.surface,
     borderWidth: 2,
@@ -204,6 +210,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   goalInput: {
+    fontWeight: weight.light,
     minHeight: 100,
     paddingTop: 16,
     paddingBottom: 16,
@@ -216,7 +223,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  dateText: { fontSize: 18, color: colors.text },
+  dateText: { fontWeight: weight.light, fontSize: 18, color: colors.text },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
 });

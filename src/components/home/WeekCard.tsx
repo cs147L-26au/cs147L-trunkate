@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View, ViewStyle } from "react-native";
 import type { DayStatus } from "../../lib/progress";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { Check } from "../Icons";
 
@@ -78,7 +78,7 @@ function LegendItem({ label, dot }: { label: string; dot: ViewStyle }) {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between" },
   column: { alignItems: "center", gap: 10 },
-  dayLabel: { fontSize: 15, fontWeight: "500", color: colors.muted },
+  dayLabel: { fontSize: 15, fontWeight: weight.regular, color: colors.muted },
   circle: {
     width: 42,
     height: 42,
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.gold,
   },
-  date: { fontSize: 16, fontWeight: "800", color: colors.text },
+  date: { fontSize: 16, fontWeight: weight.bold, color: colors.text },
   legend: {
     flexDirection: "row",
     justifyContent: "center",
@@ -103,5 +103,5 @@ const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendDot: { width: 10, height: 10, borderRadius: radius.pill },
-  legendLabel: { fontSize: 15, color: colors.muted },
+  legendLabel: { fontWeight: weight.light, fontSize: 15, color: colors.muted },
 });

@@ -23,7 +23,7 @@ import { describeSchedule, ensurePermission } from "../../lib/reminders";
 import { syncAllReminders } from "../../lib/reminderSync";
 import { setWalkthrough, signOut, useSunetId } from "../../lib/session";
 import { startOver } from "../../lib/startOver";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
@@ -264,12 +264,21 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  headerTitle: { fontSize: 20, fontWeight: "800", color: colors.text },
+  headerTitle: { fontSize: 20, fontWeight: weight.bold, color: colors.text },
   content: { padding: 20, paddingBottom: 32, gap: 26 },
   section: { gap: 12 },
-  sectionTitle: { fontSize: 16, fontWeight: "500", color: colors.muted },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: weight.regular,
+    color: colors.muted,
+  },
   signOut: { gap: 10 },
-  signedInAs: { fontSize: 15, color: colors.muted, textAlign: "center" },
+  signedInAs: {
+    fontWeight: weight.light,
+    fontSize: 15,
+    color: colors.muted,
+    textAlign: "center",
+  },
   group: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -285,7 +294,7 @@ const styles = StyleSheet.create({
   },
   divider: { borderTopWidth: 1.5, borderTopColor: colors.border },
   rowText: { flex: 1, gap: 4 },
-  rowTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
-  rowSubtitle: { fontSize: 16, color: colors.muted },
+  rowTitle: { fontSize: 17, fontWeight: weight.semibold, color: colors.text },
+  rowSubtitle: { fontWeight: weight.light, fontSize: 16, color: colors.muted },
   danger: { color: colors.danger },
 });

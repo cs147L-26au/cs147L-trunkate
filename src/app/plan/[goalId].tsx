@@ -30,7 +30,7 @@ import {
 } from "../../data/planStore";
 import { describeReminders } from "../../lib/reminders";
 import { formatShortDate, parseISODate } from "../../lib/dates";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 type Step = StepDraft & { id: string };
 
@@ -215,11 +215,11 @@ const styles = StyleSheet.create({
   intro: { marginBottom: 10 },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     marginBottom: 8,
   },
-  hint: { fontSize: 15, color: colors.muted },
+  hint: { fontWeight: weight.light, fontSize: 15, color: colors.muted },
   reminders: {
     flexDirection: "row",
     alignItems: "center",
@@ -227,9 +227,17 @@ const styles = StyleSheet.create({
     padding: 18,
     marginBottom: 8,
   },
-  remindersLabel: { fontSize: 15, fontWeight: "500", color: colors.muted },
-  remindersValue: { fontSize: 18, fontWeight: "700", color: colors.text },
-  remindersNone: { color: colors.muted, fontWeight: "600" },
+  remindersLabel: {
+    fontSize: 15,
+    fontWeight: weight.regular,
+    color: colors.muted,
+  },
+  remindersValue: {
+    fontSize: 18,
+    fontWeight: weight.semibold,
+    color: colors.text,
+  },
+  remindersNone: { color: colors.muted, fontWeight: weight.medium },
   remindersEdit: {
     width: 44,
     height: 44,
@@ -239,5 +247,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   add: { alignSelf: "center", paddingVertical: 10, marginBottom: 8 },
-  addText: { fontSize: 18, fontWeight: "700", color: colors.primary },
+  addText: { fontSize: 18, fontWeight: weight.semibold, color: colors.primary },
 });

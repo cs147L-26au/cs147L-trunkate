@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from "react-native";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 
 // "secondary" is a softer lavender button, for when a screen already has a solid purple
 // action (like Home's + button).
@@ -52,6 +52,6 @@ const styles = StyleSheet.create({
   label: {
     color: "#FFFFFF",
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: weight.semibold,
   },
 });

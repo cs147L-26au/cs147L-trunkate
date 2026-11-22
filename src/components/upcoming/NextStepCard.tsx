@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { Pencil } from "../Icons";
 
@@ -58,13 +58,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  numberText: { fontSize: 16, fontWeight: "700", color: colors.primary },
+  numberText: {
+    fontSize: 16,
+    fontWeight: weight.semibold,
+    color: colors.primary,
+  },
   text: { flex: 1, gap: 4, paddingTop: 3 },
-  title: { fontSize: 20, fontWeight: "700", color: colors.text },
-  detail: { fontSize: 15, lineHeight: 21, color: colors.muted },
+  title: { fontSize: 18, fontWeight: weight.semibold, color: colors.text },
+  detail: {
+    fontWeight: weight.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.muted,
+  },
   due: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: weight.medium,
     color: colors.primarySoft,
     marginTop: 2,
   },

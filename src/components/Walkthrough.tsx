@@ -16,7 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSettings } from "../data/settingsStore";
 import { setWalkthrough } from "../lib/session";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 import JourneyCard from "./home/JourneyCard";
 import TodayStepCard from "./home/TodayStepCard";
 import Mascot from "./Mascot";
@@ -154,7 +154,7 @@ export default function Walkthrough() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   top: { height: 28, alignItems: "flex-end", paddingHorizontal: 24 },
-  skip: { fontSize: 17, fontWeight: "600", color: colors.primary },
+  skip: { fontSize: 17, fontWeight: weight.medium, color: colors.primary },
   pager: { flex: 1 },
   slide: { paddingHorizontal: 24, justifyContent: "center", gap: 14 },
   pictureArea: {
@@ -164,14 +164,20 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   picture: { alignSelf: "stretch", gap: 12 },
-  tryIt: { fontSize: 15, color: colors.muted, textAlign: "center" },
+  tryIt: {
+    fontWeight: weight.light,
+    fontSize: 15,
+    color: colors.muted,
+    textAlign: "center",
+  },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     textAlign: "center",
   },
   body: {
+    fontWeight: weight.light,
     fontSize: 17,
     lineHeight: 24,
     color: colors.muted,

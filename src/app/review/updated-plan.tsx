@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import ScreenFooter from "../../components/ScreenFooter";
 import ScreenHeader from "../../components/ScreenHeader";
 import { updatedPlan } from "../../data/mockData";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 export default function UpdatedPlan() {
   const last = updatedPlan.length - 1;
@@ -48,7 +48,7 @@ export default function UpdatedPlan() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, gap: 20 },
-  heading: { fontSize: 22, fontWeight: "800", color: colors.heading },
+  heading: { fontSize: 22, fontWeight: weight.bold, color: colors.heading },
   list: { gap: 2 },
   row: {
     flexDirection: "row",
@@ -67,12 +67,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0,
   },
   moved: { backgroundColor: colors.lavender },
-  label: { fontSize: 17, fontWeight: "600", color: colors.muted },
+  label: { fontSize: 17, fontWeight: weight.medium, color: colors.muted },
   badge: {
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  badgeText: { fontSize: 16, fontWeight: "600", color: colors.muted },
+  badgeText: { fontSize: 16, fontWeight: weight.medium, color: colors.muted },
 });

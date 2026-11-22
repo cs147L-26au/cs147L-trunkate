@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { Flame } from "../Icons";
 
@@ -27,10 +27,10 @@ const styles = StyleSheet.create({
   },
   number: {
     fontSize: 44,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     marginLeft: 48,
     marginRight: 16,
   },
-  label: { fontSize: 20, fontWeight: "500", color: colors.muted },
+  label: { fontSize: 20, fontWeight: weight.regular, color: colors.muted },
 });

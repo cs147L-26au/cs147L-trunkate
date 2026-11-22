@@ -4,7 +4,7 @@ import Mascot from "../../components/Mascot";
 import ScreenHeader from "../../components/ScreenHeader";
 import StepIndicator from "../../components/StepIndicator";
 import { suggestion } from "../../data/mockData";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 export default function ReviewStepTwo() {
   return (
@@ -43,10 +43,15 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   body: { flex: 1, gap: 24 },
-  text: { fontSize: 18, lineHeight: 26, color: colors.heading },
+  text: {
+    fontWeight: weight.light,
+    fontSize: 18,
+    lineHeight: 26,
+    color: colors.heading,
+  },
   action: {
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: weight.semibold,
     color: colors.primary,
     marginLeft: 24,
   },

@@ -28,7 +28,7 @@ import {
   saveGoalReminders,
 } from "../../lib/reminderSync";
 import { ensurePermission, WEEKDAYS, type DayKey } from "../../lib/reminders";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 const FREQUENCIES = ["Daily", "Weekly", "Few times a week"] as const;
 type Frequency = (typeof FREQUENCIES)[number];
@@ -223,14 +223,14 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 28 },
   heading: {
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     marginBottom: 14,
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   label: {
     fontSize: 17,
-    fontWeight: "600",
+    fontWeight: weight.medium,
     color: colors.text,
     marginBottom: 12,
     marginTop: 8,
@@ -246,17 +246,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  timeText: { fontSize: 18, fontWeight: "600", color: colors.text },
-  hint: { fontSize: 14, fontWeight: "500", color: colors.muted, marginTop: 22 },
+  timeText: { fontSize: 18, fontWeight: weight.medium, color: colors.text },
+  hint: {
+    fontSize: 14,
+    fontWeight: weight.regular,
+    color: colors.muted,
+    marginTop: 22,
+  },
   notice: {
     backgroundColor: colors.lavender,
     borderRadius: radius.lg,
     padding: 16,
     gap: 10,
   },
-  noticeText: { fontSize: 15, color: colors.text, lineHeight: 21 },
-  link: { fontSize: 15, fontWeight: "700", color: colors.primary },
+  noticeText: {
+    fontWeight: weight.light,
+    fontSize: 15,
+    color: colors.text,
+    lineHeight: 21,
+  },
+  link: { fontSize: 15, fontWeight: weight.semibold, color: colors.primary },
   footer: { paddingHorizontal: 20, paddingTop: 12, gap: 14 },
   skip: { alignSelf: "center" },
-  skipText: { fontSize: 16, fontWeight: "700", color: colors.muted },
+  skipText: { fontSize: 16, fontWeight: weight.semibold, color: colors.muted },
 });

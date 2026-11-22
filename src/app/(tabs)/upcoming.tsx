@@ -8,7 +8,7 @@ import { useCompletions } from "../../data/completionStore";
 import { currentStep, useSavedPlans } from "../../data/planStore";
 import { formatShortDate, parseISODate, toISODate } from "../../lib/dates";
 import { journey } from "../../lib/progress";
-import { colors } from "../../theme";
+import { colors, weight } from "../../theme";
 
 // Open plan by providing only goal ID, use router to move to plan page
 const openPlan = (goalId: string) =>
@@ -110,12 +110,21 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 32, gap: 24 },
   title: {
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.text,
     textAlign: "center",
   },
   empty: { alignItems: "center", gap: 12, marginTop: 8 },
-  emptyText: { fontSize: 17, color: colors.text, textAlign: "center" },
+  emptyText: {
+    fontWeight: weight.light,
+    fontSize: 17,
+    color: colors.text,
+    textAlign: "center",
+  },
   section: { gap: 14 },
-  sectionLabel: { fontSize: 15, fontWeight: "500", color: colors.muted },
+  sectionLabel: {
+    fontSize: 15,
+    fontWeight: weight.regular,
+    color: colors.muted,
+  },
 });
