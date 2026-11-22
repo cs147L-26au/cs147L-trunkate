@@ -12,7 +12,7 @@ import TimePickerModal, {
 } from "../../components/TimePickerModal";
 import { getSettings, updateSettings } from "../../data/settingsStore";
 import { syncAllReminders } from "../../lib/reminderSync";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 type Which = "start" | "end";
 
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   content: { flex: 1, paddingHorizontal: 20, paddingTop: 8, gap: 22 },
   label: {
     fontSize: 17,
-    fontWeight: "600",
+    fontWeight: weight.medium,
     color: colors.text,
     marginBottom: 12,
   },
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  fieldText: { fontSize: 18, fontWeight: "600", color: colors.text },
-  hint: { fontSize: 14, fontWeight: "500", color: colors.muted },
+  fieldText: { fontSize: 18, fontWeight: weight.medium, color: colors.text },
+  hint: { fontSize: 14, fontWeight: weight.regular, color: colors.muted },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
 });

@@ -11,8 +11,8 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="upcoming" />
       <Tabs.Screen name="index" />
+      <Tabs.Screen name="upcoming" />
       <Tabs.Screen name="settings" />
     </Tabs>
   );

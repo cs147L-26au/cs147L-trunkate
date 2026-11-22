@@ -11,7 +11,13 @@ import { setSunetId } from "./supabase";
 
 const KEY = "sunetId";
 let current: string | null = null;
+// The walkthrough shows after every sign-in (not when the app reopens still signed in).
+let walkthrough = false;
 const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
 
 function setCurrent(id: string | null) {
   current = id;
@@ -24,6 +30,9 @@ function setCurrent(id: string | null) {
 async function loadUserData() {
   try {
     await Promise.all([loadPlanStore(), loadCompletions(), loadSettings()]);
+    // Start from a clean slate so reminders for goals deleted elsewhere (another device,
+    // a migration) don't keep firing, then schedule the ones that still exist.
+    await Notifications.cancelAllScheduledNotificationsAsync();
     await syncAllReminders();
   } catch (e) {
     console.warn("Couldn't load saved data from Supabase:", e);
@@ -44,6 +53,7 @@ export async function signIn(sunetId: string) {
   setSunetId(id);
   await loadUserData();
   await AsyncStorage.setItem(KEY, id);
+  walkthrough = true;
   setCurrent(id);
 }
 
@@ -57,12 +67,12 @@ export async function signOut() {
   setCurrent(null);
 }
 
-export function useSunetId() {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => current,
-  );
+export const useSunetId = () => useSyncExternalStore(subscribe, () => current);
+
+// Whether to show the walkthrough; Settings → "Show walkthrough again" turns it back on.
+export const useWalkthrough = () =>
+  useSyncExternalStore(subscribe, () => walkthrough);
+export function setWalkthrough(show: boolean) {
+  walkthrough = show;
+  listeners.forEach((l) => l());
 }

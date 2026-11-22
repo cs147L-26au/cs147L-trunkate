@@ -1,0 +1,200 @@
+// Walkthrough: four swipeable slides shown after every sign-in (after the first-name
+// prompt for new accounts). Settings → "Show walkthrough again" brings it back. The pictures are
+// the app's own cards with sample content, so they look exactly like the real thing.
+import { useRef, useState, type ReactNode } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewInstance,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSettings } from "../data/settingsStore";
+import { setWalkthrough } from "../lib/session";
+import { colors, radius, weight } from "../theme";
+import JourneyCard from "./home/JourneyCard";
+import TodayStepCard from "./home/TodayStepCard";
+import Mascot from "./Mascot";
+import PrimaryButton from "./PrimaryButton";
+import NextStepCard from "./upcoming/NextStepCard";
+
+const finish = () => setWalkthrough(false);
+
+// The one interactive picture: tap the card to try checking off a step.
+function TryCheckOff() {
+  const [done, setDone] = useState(false);
+  return (
+    <View style={styles.picture}>
+      <TodayStepCard
+        title="Run 1 mile"
+        detail="An easy run/walk around your loop."
+        duration="30 min"
+        done={done}
+        onToggle={() => setDone(!done)}
+      />
+      <Text style={styles.tryIt}>
+        {done ? "Nice! That’s how it works." : "Try it: tap the card"}
+      </Text>
+    </View>
+  );
+}
+
+export default function Walkthrough() {
+  const { name } = useSettings();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [page, setPage] = useState(0);
+
+  const slides: { title: string; body: string; picture: ReactNode }[] = [
+    {
+      title: `Hi ${name}, welcome to Trunkate`,
+      body: "Big goals feel easier one small step at a time. I’ll help you take them.",
+      picture: <Mascot size={170} />,
+    },
+    {
+      title: "Tell me your goal",
+      body: "Share a goal, a deadline and how much time a day you can give. I’ll turn it into a plan of small steps you can edit.",
+      picture: (
+        <View style={styles.picture}>
+          <NextStepCard
+            number={1}
+            title="Get set up"
+            detail="Running shoes, a running app and a 1-mile loop."
+          />
+          <NextStepCard
+            number={2}
+            title="Weeks 1–3"
+            detail="Run/walk 1 mile, 3 times a week."
+          />
+        </View>
+      ),
+    },
+    {
+      title: "Check off today’s step",
+      body: "Each day, tap your step once you’ve done it. Reminders nudge you at the times you pick.",
+      picture: <TryCheckOff />,
+    },
+    {
+      title: "Watch your journey grow",
+      body: "Every check-off moves you along and builds your streak. A weekly review helps you adjust the plan.",
+      picture: (
+        <View style={styles.picture}>
+          <JourneyCard
+            title="Run a half marathon"
+            milestones={["Start", "3 h", "11 h", "20 h", "30 h"]}
+            currentIndex={2}
+            progressLabel="12 h of 30 h"
+          />
+        </View>
+      ),
+    },
+  ];
+  const last = page === slides.length - 1;
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
+    setPage(Math.round(e.nativeEvent.contentOffset.x / width));
+  const next = () =>
+    last
+      ? finish()
+      : scrollRef.current?.scrollTo({ x: (page + 1) * width, animated: true });
+
+  return (
+    <View
+      style={[
+        styles.screen,
+        { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 },
+      ]}
+    >
+      <View style={styles.top}>
+        {!last && (
+          <Pressable onPress={finish} hitSlop={12} accessibilityRole="button">
+            <Text style={styles.skip}>Skip</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={onScroll}
+        style={styles.pager}
+      >
+        {slides.map((slide) => (
+          <View key={slide.title} style={[styles.slide, { width }]}>
+            <View style={styles.pictureArea}>{slide.picture}</View>
+            <Text style={styles.title}>{slide.title}</Text>
+            <Text style={styles.body}>{slide.body}</Text>
+          </View>
+        ))}
+      </ScrollView>
+
+      <View style={styles.dots}>
+        {slides.map((slide, i) => (
+          <View
+            key={slide.title}
+            style={[styles.dot, i === page && styles.dotActive]}
+          />
+        ))}
+      </View>
+      <View style={styles.footer}>
+        <PrimaryButton title={last ? "Let’s go" : "Next"} onPress={next} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  top: { height: 28, alignItems: "flex-end", paddingHorizontal: 24 },
+  skip: { fontSize: 17, fontWeight: weight.medium, color: colors.primary },
+  pager: { flex: 1 },
+  slide: { paddingHorizontal: 24, justifyContent: "center", gap: 14 },
+  pictureArea: {
+    height: 260,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  picture: { alignSelf: "stretch", gap: 12 },
+  tryIt: {
+    fontWeight: weight.light,
+    fontSize: 15,
+    color: colors.muted,
+    textAlign: "center",
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: weight.bold,
+    color: colors.heading,
+    textAlign: "center",
+  },
+  body: {
+    fontWeight: weight.light,
+    fontSize: 17,
+    lineHeight: 24,
+    color: colors.muted,
+    textAlign: "center",
+  },
+  dots: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 8,
+    marginBottom: 20,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.border,
+  },
+  dotActive: { width: 24, backgroundColor: colors.primary },
+  footer: { paddingHorizontal: 24 },
+});

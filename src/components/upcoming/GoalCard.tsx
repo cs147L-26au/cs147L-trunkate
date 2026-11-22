@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 
 type Props = {
@@ -61,14 +61,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  title: { flexShrink: 1, fontSize: 20, fontWeight: "700", color: colors.text },
-  small: { fontSize: 13, color: colors.muted },
-  percent: { fontSize: 19, fontWeight: "700", color: colors.green },
+  title: {
+    flexShrink: 1,
+    fontSize: 20,
+    fontWeight: weight.semibold,
+    color: colors.text,
+  },
+  small: { fontWeight: weight.light, fontSize: 13, color: colors.muted },
+  percent: { fontSize: 19, fontWeight: weight.semibold, color: colors.green },
   track: {
     height: 8,
-    borderRadius: 4,
+    borderRadius: radius.pill,
     backgroundColor: colors.border,
     overflow: "hidden",
   },
-  fill: { height: 8, borderRadius: 4, backgroundColor: colors.green },
+  fill: { height: 8, borderRadius: radius.pill, backgroundColor: colors.green },
 });

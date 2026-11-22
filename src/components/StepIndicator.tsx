@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../theme";
+import { colors, radius, weight } from "../theme";
 
 type Props = { step: number; total: number };
 
@@ -20,18 +20,18 @@ export default function StepIndicator({ step, total }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 14 },
-  label: { fontSize: 16, fontWeight: "600", color: colors.muted },
+  label: { fontSize: 16, fontWeight: weight.medium, color: colors.muted },
   dots: { flexDirection: "row", gap: 5 },
   active: {
     width: 30,
     height: 9,
-    borderRadius: 5,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
   },
   inactive: {
     width: 9,
     height: 9,
-    borderRadius: 5,
+    borderRadius: radius.pill,
     backgroundColor: colors.border,
   },
 });

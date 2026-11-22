@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 import { ChevronLeft, ChevronRight } from "./Icons";
 
 type Props = {
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  monthLabel: { fontSize: 18, fontWeight: "800", color: colors.heading },
+  monthLabel: { fontSize: 18, fontWeight: weight.bold, color: colors.heading },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   cell: {
     width: `${100 / 7}%`,
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   },
   weekday: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: weight.medium,
     color: colors.muted,
     textAlign: "center",
     lineHeight: 44,
@@ -181,13 +181,13 @@ const styles = StyleSheet.create({
   day: {
     width: 38,
     height: 38,
-    borderRadius: 19,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },
   today: { borderWidth: 2, borderColor: colors.lavender },
   selected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  dayText: { fontSize: 16, fontWeight: "500", color: colors.text },
+  dayText: { fontSize: 16, fontWeight: weight.regular, color: colors.text },
   past: { color: colors.border },
-  selectedText: { color: "#FFFFFF", fontWeight: "700" },
+  selectedText: { color: "#FFFFFF", fontWeight: weight.semibold },
 });

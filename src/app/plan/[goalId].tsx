@@ -2,6 +2,8 @@
 // "Save plan" adds the plan to Home and Upcoming (or updates it if it's already there).
 // Shows a plan the LLM just generated or one already saved (both from planStore).
 // `step` in the params opens that step's editor right away.
+// "Want changes?" sends feedback in your own words to the LLM, which rewrites the steps
+// and replies with what it changed.
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import {
@@ -9,12 +11,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type ScrollViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Card from "../../components/Card";
 import { Pencil } from "../../components/Icons";
+import { BouncingDots } from "../../components/LoadingScreen";
+import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import SavedBanner from "../../components/SavedBanner";
 import ScreenHeader from "../../components/ScreenHeader";
@@ -28,9 +33,10 @@ import {
   updateSteps,
   useReminders,
 } from "../../data/planStore";
+import { refinePlan } from "../../lib/generatePlan";
 import { describeReminders } from "../../lib/reminders";
 import { formatShortDate, parseISODate } from "../../lib/dates";
-import { colors } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 type Step = StepDraft & { id: string };
 
@@ -71,6 +77,11 @@ export default function PlanGoal() {
   const reminders = useReminders(goalId);
   // A new goal that hasn't been saved yet sets up reminders after "Save plan" instead.
   const isDraft = getPlan(goalId)?.saved === false;
+  // Feedback for the LLM, its reply to the last round, and whether it's working.
+  const [feedback, setFeedback] = useState("");
+  const [reply, setReply] = useState<string | null>(null);
+  const [refineError, setRefineError] = useState<string | null>(null);
+  const [refining, setRefining] = useState(false);
 
   if (!initial) {
     return (
@@ -108,8 +119,33 @@ export default function PlanGoal() {
       ),
     );
 
+  const revise = async () => {
+    const plan = getPlan(goalId);
+    if (!plan || !feedback.trim() || refining) return;
+    setRefining(true);
+    setRefineError(null);
+    try {
+      const result = await refinePlan(plan, steps, feedback);
+      // Steps keep their ids by position; extra ones get new ids.
+      applyEdit(
+        byDueDate(
+          result.steps.map((s, i) => ({
+            ...s,
+            id: steps[i]?.id ?? newStepId(),
+          })),
+        ),
+      );
+      setReply(result.reply);
+      setFeedback("");
+    } catch (e) {
+      setRefineError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setRefining(false);
+    }
+  };
+
   const savePlanAndExit = () => {
-    // Sample goals from mockData aren't stored, so only real plans are saved.
+    // Only plans in the store can be saved.
     if (!initial.stored) return router.dismissAll();
     const isNewGoal = !getPlan(goalId)?.saved;
     savePlan(goalId, steps);
@@ -123,7 +159,12 @@ export default function PlanGoal() {
     <View style={styles.screen}>
       <ScreenHeader title="Your plan" plain />
 
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <View style={styles.intro}>
           <Text style={styles.title}>{initial.title}</Text>
           <Text style={styles.hint}>By {initial.deadline}</Text>
@@ -133,6 +174,45 @@ export default function PlanGoal() {
         </View>
 
         <SavedBanner showKey={savedKey} />
+
+        <Card style={styles.feedback}>
+          <Text style={styles.feedbackTitle}>Want changes?</Text>
+          <Text style={styles.hint}>
+            Tell me in your own words and I’ll rework the steps.
+          </Text>
+          <TextInput
+            style={styles.feedbackInput}
+            value={feedback}
+            onChangeText={setFeedback}
+            placeholder="e.g. I can only run on weekends, and make week 1 easier"
+            placeholderTextColor={colors.muted}
+            multiline
+            textAlignVertical="top"
+            editable={!refining}
+            accessibilityLabel="Feedback on your plan"
+          />
+          {refineError && <Text style={styles.error}>{refineError}</Text>}
+          {refining ? (
+            <View style={styles.refining}>
+              <Text style={styles.hint}>Reworking your plan</Text>
+              <BouncingDots style={styles.inlineDots} />
+            </View>
+          ) : (
+            <PrimaryButton
+              variant="secondary"
+              title="Revise plan"
+              onPress={revise}
+              disabled={!feedback.trim()}
+            />
+          )}
+        </Card>
+
+        {reply && (
+          <View style={styles.reply}>
+            <Mascot size={40} cheerKey={savedKey} />
+            <Text style={styles.replyText}>{reply}</Text>
+          </View>
+        )}
 
         {steps.map((s, i) => {
           const due = parseISODate(s.dueDate);
@@ -215,11 +295,11 @@ const styles = StyleSheet.create({
   intro: { marginBottom: 10 },
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     marginBottom: 8,
   },
-  hint: { fontSize: 15, color: colors.muted },
+  hint: { fontWeight: weight.light, fontSize: 15, color: colors.muted },
   reminders: {
     flexDirection: "row",
     alignItems: "center",
@@ -227,17 +307,69 @@ const styles = StyleSheet.create({
     padding: 18,
     marginBottom: 8,
   },
-  remindersLabel: { fontSize: 15, fontWeight: "500", color: colors.muted },
-  remindersValue: { fontSize: 18, fontWeight: "700", color: colors.text },
-  remindersNone: { color: colors.muted, fontWeight: "600" },
+  remindersLabel: {
+    fontSize: 15,
+    fontWeight: weight.regular,
+    color: colors.muted,
+  },
+  remindersValue: {
+    fontSize: 18,
+    fontWeight: weight.semibold,
+    color: colors.text,
+  },
+  remindersNone: { color: colors.muted, fontWeight: weight.medium },
   remindersEdit: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     backgroundColor: colors.lavender,
     alignItems: "center",
     justifyContent: "center",
   },
   add: { alignSelf: "center", paddingVertical: 10, marginBottom: 8 },
-  addText: { fontSize: 18, fontWeight: "700", color: colors.primary },
+  reply: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    backgroundColor: colors.lavender,
+    borderRadius: radius.lg,
+    padding: 16,
+  },
+  replyText: {
+    flex: 1,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: weight.regular,
+    color: colors.heading,
+  },
+  feedback: { gap: 10 },
+  feedbackTitle: {
+    fontSize: 18,
+    fontWeight: weight.semibold,
+    color: colors.heading,
+  },
+  feedbackInput: {
+    fontWeight: weight.regular,
+    backgroundColor: colors.background,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    minHeight: 90,
+    padding: 14,
+    paddingTop: 14,
+    fontSize: 16,
+    color: colors.text,
+    marginTop: 4,
+  },
+  refining: {
+    height: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  // Dots centred on the text line; the bounce rises above it.
+  inlineDots: { marginTop: 0, height: 10, alignItems: "center" },
+  error: { fontSize: 15, fontWeight: weight.regular, color: colors.danger },
+  addText: { fontSize: 18, fontWeight: weight.semibold, color: colors.primary },
 });

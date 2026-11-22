@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatShortDate, parseISODate, toISODate } from "../lib/dates";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 import DatePickerModal from "./DatePickerModal";
 import { CalendarIcon } from "./Icons";
 import PrimaryButton from "./PrimaryButton";
@@ -163,18 +163,19 @@ const styles = StyleSheet.create({
   },
   heading: {
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     marginBottom: 6,
   },
   label: {
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: weight.medium,
     color: colors.text,
     marginTop: 14,
     marginBottom: 8,
   },
   field: {
+    fontWeight: weight.light,
     backgroundColor: colors.surface,
     borderWidth: 2,
     borderColor: colors.border,
@@ -190,11 +191,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  dateText: { fontSize: 17, color: colors.text },
+  dateText: { fontWeight: weight.light, fontSize: 17, color: colors.text },
   actions: { marginTop: 22, gap: 16, alignItems: "stretch" },
   delete: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: weight.semibold,
     color: colors.muted,
     textAlign: "center",
   },

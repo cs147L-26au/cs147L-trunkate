@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from "react-native";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 
 // `filled` uses the solid purple selected style (e.g. single-choice options on New goal).
 type Props = {
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: weight.semibold,
     color: colors.primary,
   },
   filledLabel: { color: "#FFFFFF" },

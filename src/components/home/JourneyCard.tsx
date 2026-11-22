@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import Mascot from "../Mascot";
 
@@ -115,8 +115,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  title: { flex: 1, fontSize: 20, fontWeight: "700", color: colors.heading },
-  progress: { fontSize: 14, fontWeight: "500", color: colors.muted },
+  title: {
+    flex: 1,
+    fontSize: 20,
+    fontWeight: weight.semibold,
+    color: colors.heading,
+  },
+  progress: { fontSize: 14, fontWeight: weight.regular, color: colors.muted },
   row: { flexDirection: "row" },
   column: { flex: 1, alignItems: "center" },
   above: {
@@ -129,14 +134,14 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: NODE_ROW_TOP + HALO / 2 - 4,
     height: 8,
-    borderRadius: 4,
+    borderRadius: radius.pill,
     backgroundColor: colors.border,
   },
   trackDone: { backgroundColor: colors.green },
   halo: {
     width: HALO,
     height: HALO,
-    borderRadius: HALO / 2,
+    borderRadius: radius.pill,
     backgroundColor: colors.lavender,
     alignItems: "center",
     justifyContent: "center",
@@ -150,10 +155,15 @@ const styles = StyleSheet.create({
   node: {
     width: 18,
     height: 18,
-    borderRadius: 9,
+    borderRadius: radius.pill,
     borderWidth: 2,
     borderColor: colors.surface,
   },
-  label: { fontSize: 13, color: colors.muted, marginTop: 4 },
-  labelPassed: { color: colors.text, fontWeight: "700" },
+  label: {
+    fontWeight: weight.light,
+    fontSize: 13,
+    color: colors.muted,
+    marginTop: 4,
+  },
+  labelPassed: { color: colors.text, fontWeight: weight.semibold },
 });

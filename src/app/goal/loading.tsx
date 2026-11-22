@@ -1,25 +1,18 @@
 // "Trunkating your goal…" screen. Asks the model for a plan while the dots bounce,
 // then replaces itself with the plan screen so Back from the plan returns to the form.
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import {
-  Animated,
-  Easing,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BouncingDots } from "../../components/LoadingScreen";
 import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import { newStepId, saveDraft } from "../../data/planStore";
-import { generatePlan, type GoalInput } from "../../lib/generatePlan";
-import { colors } from "../../theme";
+import { generatePlan } from "../../lib/generatePlan";
+import { colors, weight } from "../../theme";
 
 type Params = {
   goal: string;
   deadline: string;
-  goalType: GoalInput["goalType"];
   commitment: string;
 };
 
@@ -39,7 +32,6 @@ export default function GoalLoading() {
         const plan = saveDraft({
           goal: params.goal.trim(),
           deadline,
-          goalType: params.goalType,
           commitment: params.commitment,
           steps: steps.map((s) => ({ ...s, id: newStepId() })),
         });
@@ -53,7 +45,7 @@ export default function GoalLoading() {
           setError(
             e instanceof Error
               ? e.message
-              : "Something went wrong. Try again and contact us if it does not improve."
+              : "Something went wrong. Try again and contact us if it does not improve.",
           );
       });
 
@@ -94,63 +86,6 @@ export default function GoalLoading() {
   );
 }
 
-function BouncingDots() {
-  const dots = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
-
-  useEffect(() => {
-    const bounce = (v: Animated.Value) =>
-      Animated.sequence([
-        Animated.timing(v, {
-          toValue: 1,
-          duration: 300,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(v, {
-          toValue: 0,
-          duration: 300,
-          easing: Easing.in(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]);
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.stagger(150, dots.map(bounce)),
-        Animated.delay(200),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [dots]);
-
-  return (
-    <View style={styles.dots} accessibilityLabel="Loading">
-      {dots.map((v, i) => (
-        <Animated.View
-          key={i}
-          style={[
-            styles.dot,
-            {
-              opacity: v.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.5, 1],
-              }),
-              transform: [
-                {
-                  translateY: v.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0, -6],
-                  }),
-                },
-              ],
-            },
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -161,25 +96,13 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
     marginTop: 28,
     textAlign: "center",
   },
-  dots: {
-    flexDirection: "row",
-    gap: 6,
-    marginTop: 18,
-    height: 16,
-    alignItems: "flex-end",
-  },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.primarySoft,
-  },
   error: {
+    fontWeight: weight.light,
     fontSize: 16,
     color: colors.muted,
     textAlign: "center",
@@ -191,5 +114,5 @@ const styles = StyleSheet.create({
     gap: 18,
     alignItems: "center",
   },
-  link: { fontSize: 17, fontWeight: "700", color: colors.primary },
+  link: { fontSize: 17, fontWeight: weight.semibold, color: colors.primary },
 });

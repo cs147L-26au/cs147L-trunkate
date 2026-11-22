@@ -1,12 +1,12 @@
 // Bottom nav from the design, used as the custom tab bar in app/(tabs)/_layout.tsx.
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 import { GearIcon, HomeIcon, ListIcon } from "./Icons";
 
 const tabs = [
-  { route: "upcoming", label: "Upcoming", Icon: ListIcon },
   { route: "index", label: "Home", Icon: HomeIcon },
+  { route: "upcoming", label: "Upcoming", Icon: ListIcon },
   { route: "settings", label: "Settings", Icon: GearIcon },
 ];
 
@@ -26,14 +26,17 @@ export default function TabBar({
           <Pressable
             key={route}
             onPress={() => target && navigateToTab(target.key)}
-            style={[styles.tab, active && styles.active]}
+            style={styles.tab}
             accessibilityRole="tab"
             accessibilityState={{ selected: active, disabled: !target }}
           >
-            <Icon color={active ? colors.primary : colors.text} />
-            <Text style={[styles.label, active && styles.activeLabel]}>
-              {label}
-            </Text>
+            {/* Icon with its name underneath; the active tab sits in a lavender highlight */}
+            <View style={[styles.highlight, active && styles.active]}>
+              <Icon color={active ? colors.primary : colors.text} />
+              <Text style={[styles.label, active && styles.activeLabel]}>
+                {label}
+              </Text>
+            </View>
           </Pressable>
         );
       })}
@@ -44,22 +47,22 @@ export default function TabBar({
 const styles = StyleSheet.create({
   bar: {
     flexDirection: "row",
-    justifyContent: "space-evenly",
     alignItems: "center",
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingTop: 12,
+    paddingTop: 10,
   },
-  tab: {
-    flexDirection: "row",
+  tab: { flex: 1, alignItems: "center" },
+  highlight: {
     alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderRadius: radius.pill,
+    gap: 4,
+    minWidth: 84,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.md,
   },
   active: { backgroundColor: colors.lavender },
-  label: { fontSize: 15, fontWeight: "500", color: colors.text },
+  label: { fontSize: 13, fontWeight: weight.regular, color: colors.text },
   activeLabel: { color: colors.primary },
 });

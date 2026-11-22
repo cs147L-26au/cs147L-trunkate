@@ -1,26 +1,38 @@
 import { Pressable, StyleSheet, Text } from "react-native";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 
-type Props = { title: string; onPress: () => void; disabled?: boolean };
+// "secondary" is a softer lavender button, for when a screen already has a solid purple
+// action (like Home's + button).
+type Props = {
+  title: string;
+  onPress: () => void;
+  disabled?: boolean;
+  variant?: "primary" | "secondary";
+};
 
 export default function PrimaryButton({
   title,
   onPress,
   disabled = false,
+  variant = "primary",
 }: Props) {
+  const secondary = variant === "secondary";
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
         styles.button,
-        disabled && styles.disabled,
+        secondary && styles.secondary,
+        disabled && (secondary ? styles.secondaryDisabled : styles.disabled),
         pressed && { opacity: 0.85 },
       ]}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
     >
-      <Text style={styles.label}>{title}</Text>
+      <Text style={[styles.label, secondary && styles.secondaryLabel]}>
+        {title}
+      </Text>
     </Pressable>
   );
 }
@@ -28,15 +40,18 @@ export default function PrimaryButton({
 const styles = StyleSheet.create({
   button: {
     backgroundColor: colors.primary,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     height: 56,
     alignItems: "center",
     justifyContent: "center",
   },
   disabled: { backgroundColor: colors.lavenderDeep },
+  secondary: { backgroundColor: colors.lavender },
+  secondaryDisabled: { opacity: 0.5 },
+  secondaryLabel: { color: colors.primary },
   label: {
     color: "#FFFFFF",
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: weight.semibold,
   },
 });

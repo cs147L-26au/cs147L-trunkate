@@ -5,7 +5,7 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import Mascot from "../../components/Mascot";
 import ScreenHeader from "../../components/ScreenHeader";
 import { getSettings, updateSettings } from "../../data/settingsStore";
-import { colors, radius } from "../../theme";
+import { colors, radius, weight } from "../../theme";
 
 export default function Account() {
   const [name, setName] = useState(getSettings().name);
@@ -51,11 +51,12 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 17,
-    fontWeight: "700",
+    fontWeight: weight.semibold,
     color: colors.heading,
     marginTop: 12,
   },
   input: {
+    fontWeight: weight.light,
     alignSelf: "stretch",
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -66,5 +67,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: colors.text,
   },
-  note: { fontSize: 15, color: colors.muted, textAlign: "center" },
+  note: {
+    fontWeight: weight.light,
+    fontSize: 15,
+    color: colors.muted,
+    textAlign: "center",
+  },
 });

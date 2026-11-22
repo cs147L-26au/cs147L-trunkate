@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors } from "../theme";
+import { colors, weight } from "../theme";
 import { ChevronLeft } from "./Icons";
 
 // `plain` drops the white bar and divider so the header sits on the screen background.
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.text,
   },
 });

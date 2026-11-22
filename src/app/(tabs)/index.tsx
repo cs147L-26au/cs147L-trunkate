@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Plus } from "../../components/Icons";
@@ -21,7 +22,7 @@ import {
 import { useSettings } from "../../data/settingsStore";
 import { toISODate } from "../../lib/dates";
 import { journey, streak, thisWeek } from "../../lib/progress";
-import { colors, shadow } from "../../theme";
+import { colors, radius, shadow, weight } from "../../theme";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -29,6 +30,8 @@ export default function HomeScreen() {
   const completions = useCompletions();
   const { showStreaks, name } = useSettings();
   const today = toISODate(new Date());
+  // Bumped each time a step is checked off, to make the elephant cheer.
+  const [cheers, setCheers] = useState(0);
 
   // The step each saved goal is working toward, in the order goals were saved.
   // Checking one off records today as done for that goal.
@@ -39,9 +42,13 @@ export default function HomeScreen() {
           {
             key: step.id,
             title: step.title,
+            detail: step.detail,
             duration: commitmentLabel(plan),
             done: isDone(completions, plan.id, today),
-            onToggle: () => toggleCompletion(plan.id),
+            onToggle: () => {
+              if (!isDone(completions, plan.id, today)) setCheers((n) => n + 1);
+              toggleCompletion(plan.id);
+            },
           },
         ]
       : [];
@@ -59,7 +66,7 @@ export default function HomeScreen() {
           <Text style={styles.greeting} numberOfLines={1}>
             Hi {name.trim() || "there"}
           </Text>
-          <Mascot size={48} />
+          <Mascot size={48} cheerKey={cheers} />
         </View>
 
         {showStreaks && <StreakCard days={streak(completions)} />}
@@ -90,6 +97,7 @@ export default function HomeScreen() {
 
         {plans.length > 0 && (
           <PrimaryButton
+            variant="secondary"
             title="Start weekly review"
             onPress={() => router.push("/review/step-1")}
           />
@@ -120,15 +128,20 @@ const styles = StyleSheet.create({
   greeting: {
     flex: 1,
     fontSize: 34,
-    fontWeight: "800",
+    fontWeight: weight.bold,
     color: colors.heading,
   },
   empty: { alignItems: "center", gap: 12, paddingVertical: 12 },
-  emptyText: { fontSize: 17, color: colors.text, textAlign: "center" },
+  emptyText: {
+    fontWeight: weight.light,
+    fontSize: 17,
+    color: colors.text,
+    textAlign: "center",
+  },
   todayList: { gap: 12 },
   sectionLabel: {
     fontSize: 17,
-    fontWeight: "500",
+    fontWeight: weight.regular,
     color: colors.muted,
     marginBottom: 0,
     marginTop: 4,
@@ -139,7 +152,7 @@ const styles = StyleSheet.create({
     bottom: 44,
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",

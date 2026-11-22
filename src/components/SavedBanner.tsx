@@ -2,7 +2,7 @@
 // Bump `showKey` to show it again (e.g. after each edit).
 import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 import { Check } from "./Icons";
 
 type Props = {
@@ -69,19 +69,19 @@ const styles = StyleSheet.create({
     backgroundColor: "#E6F4EC",
     borderWidth: 1.5,
     borderColor: "#D2E9DC",
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     paddingVertical: 14,
     paddingHorizontal: 16,
   },
   icon: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     backgroundColor: colors.green,
     alignItems: "center",
     justifyContent: "center",
   },
   text: { flex: 1, gap: 2 },
-  title: { fontSize: 18, fontWeight: "700", color: colors.text },
-  message: { fontSize: 15, color: colors.muted },
+  title: { fontSize: 18, fontWeight: weight.semibold, color: colors.text },
+  message: { fontWeight: weight.light, fontSize: 15, color: colors.muted },
 });

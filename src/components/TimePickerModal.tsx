@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, radius } from "../theme";
+import { colors, radius, weight } from "../theme";
 import PrimaryButton from "./PrimaryButton";
 
 export type TimeOfDay = { hour: number; minute: number }; // 24-hour clock
@@ -130,5 +130,9 @@ const styles = StyleSheet.create({
   },
   picker: { alignSelf: "stretch", marginBottom: 12 },
   cancel: { alignSelf: "center", marginTop: 16, paddingVertical: 4 },
-  cancelText: { fontSize: 16, fontWeight: "700", color: colors.muted },
+  cancelText: {
+    fontSize: 16,
+    fontWeight: weight.semibold,
+    color: colors.muted,
+  },
 });

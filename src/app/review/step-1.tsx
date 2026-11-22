@@ -5,9 +5,12 @@ import Chip from "../../components/Chip";
 import ScreenFooter from "../../components/ScreenFooter";
 import ScreenHeader from "../../components/ScreenHeader";
 import StepIndicator from "../../components/StepIndicator";
-import { reviewReasons } from "../../data/mockData";
-import { colors, radius } from "../../theme";
+import { reviewSession } from "../../lib/revisePlan";
+import { colors, radius, weight } from "../../theme";
 
+const reviewReasons = ["Busy", "Tired", "Weather", "Forgot", "Other"];
+
+// Step 1 of the weekly review: what got in the way. Step 2 sends this to the LLM.
 export default function ReviewStepOne() {
   const [selected, setSelected] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
@@ -56,7 +59,11 @@ export default function ReviewStepOne() {
 
       <ScreenFooter
         title="Next"
-        onPress={() => router.push("/review/step-2")}
+        onPress={() => {
+          reviewSession.input = { reasons: selected, notes };
+          reviewSession.results = [];
+          router.push("/review/step-2");
+        }}
       />
     </View>
   );
@@ -65,16 +72,17 @@ export default function ReviewStepOne() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, gap: 20 },
-  question: { fontSize: 26, fontWeight: "800", color: colors.heading },
+  question: { fontSize: 26, fontWeight: weight.bold, color: colors.heading },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   label: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: weight.medium,
     color: colors.text,
     marginTop: 8,
     marginBottom: -8,
   },
   input: {
+    fontWeight: weight.light,
     backgroundColor: colors.surface,
     borderWidth: 2,
     borderColor: colors.border,
