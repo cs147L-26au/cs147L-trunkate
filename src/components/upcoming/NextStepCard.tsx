@@ -8,6 +8,7 @@ type Props = {
   title: string;
   detail: string;
   due?: string;
+  weeks?: string; // "Weeks 2–4", shown small above the title
   onEdit?: () => void;
 };
 
@@ -16,6 +17,7 @@ export default function NextStepCard({
   title,
   detail,
   due,
+  weeks,
   onEdit,
 }: Props) {
   return (
@@ -25,6 +27,7 @@ export default function NextStepCard({
       </View>
 
       <View style={styles.text}>
+        {weeks ? <Text style={styles.weeks}>{weeks}</Text> : null}
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.detail}>{detail}</Text>
         {due ? <Text style={styles.due}>{due}</Text> : null}
@@ -37,7 +40,7 @@ export default function NextStepCard({
         accessibilityRole="button"
         accessibilityLabel={`Edit "${title}"`}
       >
-        <Pencil />
+        <Pencil color={colors.muted} size={18} />
       </Pressable>
     </Card>
   );
@@ -61,7 +64,7 @@ const styles = StyleSheet.create({
   numberText: {
     fontSize: 16,
     fontWeight: weight.semibold,
-    color: colors.primary,
+    color: colors.heading,
   },
   text: { flex: 1, gap: 4, paddingTop: 3 },
   title: { fontSize: 18, fontWeight: weight.semibold, color: colors.text },
@@ -74,14 +77,21 @@ const styles = StyleSheet.create({
   due: {
     fontSize: 13,
     fontWeight: weight.medium,
-    color: colors.primarySoft,
+    color: colors.primary,
     marginTop: 2,
   },
+  weeks: {
+    fontSize: 13,
+    fontWeight: weight.semibold,
+    color: colors.primary,
+    letterSpacing: 0.3,
+    textTransform: "uppercase",
+  },
   edit: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     borderRadius: radius.pill,
-    backgroundColor: colors.lavender,
+    backgroundColor: colors.background,
     alignItems: "center",
     justifyContent: "center",
   },

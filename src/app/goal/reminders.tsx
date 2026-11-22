@@ -1,6 +1,7 @@
 // "Reminders" screen, shown after saving a new goal's plan, or opened from a saved plan
 // (mode=edit) to change or turn off its reminders.
 // Schedules repeating local notifications on the chosen days at the chosen time.
+// Every day is picked to start with; untick the days you want off.
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
@@ -14,6 +15,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Chip from "../../components/Chip";
+import { formStyles } from "../../components/GoalFields";
+import TrunkSays from "../../components/TrunkSays";
+import { showToast } from "../../lib/toast";
 import { Clock } from "../../components/Icons";
 import PrimaryButton from "../../components/PrimaryButton";
 import ScreenHeader from "../../components/ScreenHeader";
@@ -27,23 +31,15 @@ import {
   goalTitle as titleFor,
   saveGoalReminders,
 } from "../../lib/reminderSync";
-import { ensurePermission, WEEKDAYS, type DayKey } from "../../lib/reminders";
+import {
+  DAY_NAMES,
+  ensurePermission,
+  WEEKDAYS,
+  type DayKey,
+} from "../../lib/reminders";
 import { colors, radius, weight } from "../../theme";
 
-const FREQUENCIES = ["Daily", "Weekly", "Few times a week"] as const;
-type Frequency = (typeof FREQUENCIES)[number];
-
 const ALL_DAYS = WEEKDAYS.map((d) => d.key);
-
-// Which "How often?" chip matches days that were saved before.
-const frequencyFor = (days?: DayKey[]): Frequency | null =>
-  !days?.length
-    ? null
-    : days.length === 7
-      ? "Daily"
-      : days.length === 1
-        ? "Weekly"
-        : "Few times a week";
 
 export default function RemindersScreen() {
   const insets = useSafeAreaInsets();
@@ -56,10 +52,7 @@ export default function RemindersScreen() {
   const goalTitle = titleFor(goalId);
   const existing = getReminders(goalId);
 
-  const [frequency, setFrequency] = useState<Frequency | null>(() =>
-    frequencyFor(existing?.days),
-  );
-  const [days, setDays] = useState<DayKey[]>(existing?.days ?? []);
+  const [days, setDays] = useState<DayKey[]>(existing?.days ?? ALL_DAYS);
   const [time, setTime] = useState<TimeOfDay>(
     existing?.time ?? { hour: 6, minute: 0 },
   );
@@ -67,22 +60,8 @@ export default function RemindersScreen() {
   const [busy, setBusy] = useState(false);
   const [denied, setDenied] = useState(false);
 
-  // If daily, set every day. Weekly, set one, otherwise choose.
-  const chooseFrequency = (f: Frequency) => {
-    setFrequency(f);
-    if (f === "Daily") setDays(ALL_DAYS);
-    else if (f === "Weekly") setDays((prev) => prev.slice(0, 1));
-    else if (days.length === 7) setDays([]);
-  };
-
   const toggleDay = (day: DayKey) => {
     const on = days.includes(day);
-    if (frequency === "Weekly") {
-      setDays(on ? [] : [day]);
-      return;
-    }
-    // Picking days by hand (including unticking one from Daily) means "Few times a week".
-    setFrequency("Few times a week");
     setDays(
       on
         ? days.filter((d) => d !== day)
@@ -107,6 +86,9 @@ export default function RemindersScreen() {
         return;
       }
       await saveGoalReminders(goalId, days, time);
+      showToast(
+        editing ? "Reminders saved" : "All set! Your plan is on Today.",
+      );
       finish();
     } catch {
       Alert.alert("Couldn’t set reminders", "Please try again.");
@@ -117,41 +99,40 @@ export default function RemindersScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="Reminders" plain />
+      <ScreenHeader
+        title="Reminders"
+        subtitle={editing ? undefined : "Step 3 of 3"}
+      />
 
       <ScrollView contentContainerStyle={styles.content}>
-        <View>
-          <Text style={styles.heading}>How often?</Text>
-          <View style={styles.chips}>
-            {FREQUENCIES.map((f) => (
-              <Chip
-                key={f}
-                label={f}
-                filled
-                selected={frequency === f}
-                onPress={() => chooseFrequency(f)}
-              />
-            ))}
-          </View>
-        </View>
+        <TrunkSays
+          message={
+            goalTitle
+              ? `When should I nudge you about “${goalTitle}”?`
+              : "When should I nudge you?"
+          }
+        />
 
         <View>
-          <Text style={styles.heading}>Which days?</Text>
+          <Text style={formStyles.label}>Which days?</Text>
           <View style={styles.chips}>
             {WEEKDAYS.map(({ key }) => (
               <Chip
                 key={key}
-                label={key}
+                label={DAY_NAMES[key]}
                 filled
                 selected={days.includes(key)}
                 onPress={() => toggleDay(key)}
               />
             ))}
           </View>
+          {days.length === 0 && (
+            <Text style={formStyles.hint}>Pick at least one day.</Text>
+          )}
         </View>
 
         <View>
-          <Text style={styles.label}>Time</Text>
+          <Text style={formStyles.label}>What time?</Text>
           <Pressable
             style={styles.timeField}
             onPress={() => setPickerOpen(true)}
@@ -162,7 +143,8 @@ export default function RemindersScreen() {
             <Clock size={24} />
           </Pressable>
           <Text style={styles.hint}>
-            We’ll keep it light. You can change this anytime.
+            One gentle nudge on those days. You can change or turn these off
+            later from the goal’s plan (Goals → tap the goal → Reminders).
           </Text>
         </View>
 
@@ -221,20 +203,7 @@ export default function RemindersScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 28 },
-  heading: {
-    fontSize: 22,
-    fontWeight: weight.bold,
-    color: colors.heading,
-    marginBottom: 14,
-  },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  label: {
-    fontSize: 17,
-    fontWeight: weight.medium,
-    color: colors.text,
-    marginBottom: 12,
-    marginTop: 8,
-  },
   timeField: {
     backgroundColor: colors.surface,
     borderWidth: 2,
@@ -251,7 +220,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: weight.regular,
     color: colors.muted,
-    marginTop: 22,
+    marginTop: 14,
+    lineHeight: 20,
   },
   notice: {
     backgroundColor: colors.lavender,
@@ -260,7 +230,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   noticeText: {
-    fontWeight: weight.light,
+    fontWeight: weight.regular,
     fontSize: 15,
     color: colors.text,
     lineHeight: 21,

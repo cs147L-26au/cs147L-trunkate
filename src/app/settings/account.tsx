@@ -17,7 +17,7 @@ export default function Account() {
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="My information" plain />
+      <ScreenHeader title="My information" />
       <View style={styles.center}>
         <Mascot size={110} />
         <Text style={styles.label}>First name</Text>
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   input: {
-    fontWeight: weight.light,
+    fontWeight: weight.regular,
     alignSelf: "stretch",
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   note: {
-    fontWeight: weight.light,
+    fontWeight: weight.regular,
     fontSize: 15,
     color: colors.muted,
     textAlign: "center",

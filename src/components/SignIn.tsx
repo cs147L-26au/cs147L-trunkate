@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   input: {
-    fontWeight: weight.light,
+    fontWeight: weight.regular,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1.5,

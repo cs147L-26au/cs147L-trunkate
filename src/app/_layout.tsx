@@ -1,12 +1,16 @@
-import { Stack } from "expo-router";
+import * as Notifications from "expo-notifications";
+import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import LoadingScreen from "../components/LoadingScreen";
 import SignIn from "../components/SignIn";
+import Toast from "../components/Toast";
 import Walkthrough from "../components/Walkthrough";
 import { useSettings } from "../data/settingsStore";
+import { getPlan } from "../data/planStore";
+import { SNOOZE_ACTION, snoozeReminder } from "../lib/reminders";
 import { restoreSession, useSunetId, useWalkthrough } from "../lib/session";
 import { colors } from "../theme";
 // Registers how reminders appear while the app is open.
@@ -22,6 +26,23 @@ export default function RootLayout() {
   const sunetId = useSunetId();
   const { name } = useSettings();
   const walkthrough = useWalkthrough();
+  const inApp = ready && !!sunetId && !!name && !walkthrough;
+
+  // Tapping a reminder opens that goal's plan; "Remind me in 1 hour" snoozes it instead.
+  // Also covers a tap that launched the app, once the app is ready to navigate.
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!inApp || !response) return;
+    const { actionIdentifier, notification } = response;
+    Notifications.clearLastNotificationResponseAsync?.();
+    if (actionIdentifier === SNOOZE_ACTION) {
+      snoozeReminder(notification.request.content);
+      return;
+    }
+    const goalId = notification.request.content.data?.goalId;
+    if (typeof goalId === "string" && getPlan(goalId))
+      router.push({ pathname: "/plan/[goalId]", params: { goalId } });
+  }, [inApp, response]);
 
   useEffect(() => {
     // Swap the native splash for the animated loading screen right away, and keep that
@@ -53,6 +74,7 @@ export default function RootLayout() {
           />
         </Stack>
       )}
+      <Toast />
     </SafeAreaProvider>
   );
 }

@@ -24,16 +24,18 @@ export default function GoalLoading() {
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    const deadline = new Date(params.deadline);
+    // An empty deadline means an ongoing goal.
+    const deadline = params.deadline ? new Date(params.deadline) : null;
 
     generatePlan({ ...params, deadline })
-      .then((steps) => {
+      .then(({ steps, warning }) => {
         if (cancelled) return;
         const plan = saveDraft({
           goal: params.goal.trim(),
           deadline,
           commitment: params.commitment,
           steps: steps.map((s) => ({ ...s, id: newStepId() })),
+          warning,
         });
         router.replace({
           pathname: "/plan/[goalId]",
@@ -71,6 +73,7 @@ export default function GoalLoading() {
               onPress={() => router.back()}
               hitSlop={8}
               accessibilityRole="button"
+              style={{ alignSelf: "center" }}
             >
               <Text style={styles.link}>Edit goal</Text>
             </Pressable>
@@ -79,7 +82,10 @@ export default function GoalLoading() {
       ) : (
         <>
           <Text style={styles.title}>Trunkating your goal…</Text>
-          <BouncingDots />
+          <Text style={styles.error}>
+            I’m breaking it into small steps that fit your day.
+          </Text>
+          <BouncingDots style={{ marginTop: 20 }} />
         </>
       )}
     </View>
@@ -102,7 +108,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   error: {
-    fontWeight: weight.light,
+    fontWeight: weight.regular,
     fontSize: 16,
     color: colors.muted,
     textAlign: "center",
@@ -112,7 +118,6 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     marginTop: 28,
     gap: 18,
-    alignItems: "center",
   },
   link: { fontSize: 17, fontWeight: weight.semibold, color: colors.primary },
 });

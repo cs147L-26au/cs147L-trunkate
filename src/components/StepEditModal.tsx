@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   field: {
-    fontWeight: weight.light,
+    fontWeight: weight.regular,
     backgroundColor: colors.surface,
     borderWidth: 2,
     borderColor: colors.border,
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  dateText: { fontWeight: weight.light, fontSize: 17, color: colors.text },
+  dateText: { fontWeight: weight.regular, fontSize: 17, color: colors.text },
   actions: { marginTop: 22, gap: 16, alignItems: "stretch" },
   delete: {
     fontSize: 16,

@@ -1,10 +1,13 @@
-// Works out Home's streak, week and journey from the saved check-offs, so they always
+// Works out Today's streak, week and journey from the saved check-ins, so they always
 // match the history in Supabase.
 //
-// Journey amounts are time: each day checked off counts the daily minutes ("15 min/day").
+// Check-ins (see completionStore): "done" = the full step, "short" = a 5-minute version
+// (counts for the streak and adds 5 minutes), "moved" = pushed to tomorrow (doesn't count,
+// doesn't break the streak).
+// Journey amounts are time: a done day adds the daily minutes ("15 min/day").
 // Milestones are the plan's steps; each is the time you'd have put in by its due date if
 // you kept up the commitment every day from the day the goal was made.
-import type { Completion } from "../data/completionStore";
+import type { CheckInKind, Completion } from "../data/completionStore";
 import type { Plan } from "../data/planStore";
 import {
   addDays,
@@ -14,26 +17,48 @@ import {
   toISODate,
 } from "./dates";
 
-export type DayStatus = "done" | "missed" | "today" | "upcoming";
+export const SHORT_VERSION_MINUTES = 5;
 
-// Days in a row with at least one check-off, ending today (or yesterday, so the
-// streak doesn't drop to 0 in the morning before today's step is done).
+const finished = (kind: CheckInKind) => kind === "done" || kind === "short";
+
+// Days in a row with a finished step, ending today (or yesterday, so the streak doesn't
+// drop to 0 in the morning). Days where steps were only moved are skipped over.
 export function streak(completions: Completion[], today = new Date()) {
-  const days = new Set(completions.map((c) => c.date));
+  const done = new Set(
+    completions.filter((c) => finished(c.kind)).map((c) => c.date),
+  );
+  const moved = new Set(
+    completions.filter((c) => c.kind === "moved").map((c) => c.date),
+  );
   let d = startOfDay(today);
-  if (!days.has(toISODate(d))) d = addDays(d, -1);
+  if (!done.has(toISODate(d))) d = addDays(d, -1);
   let count = 0;
-  while (days.has(toISODate(d))) {
-    count++;
+  for (let guard = 0; guard < 3660; guard++) {
+    const iso = toISODate(d);
+    if (done.has(iso)) count++;
+    else if (!moved.has(iso)) break;
     d = addDays(d, -1);
   }
   return count;
 }
 
+export type DayStatus =
+  | "done" // every goal active that day was finished
+  | "partial" // some were
+  | "missed"
+  | "today"
+  | "upcoming";
+
+// A goal is active from the day it was made until its deadline (ongoing goals never end).
+const activeOn = (plan: Plan, day: Date) =>
+  startOfDay(plan.createdAt) <= day && (!plan.deadline || day <= plan.deadline);
+
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-// Monday to Sunday of the current week. A past day is "missed" if a goal was active then
-// (made on or before it, deadline not yet passed) and nothing was checked off.
+// Monday to Sunday of the current week, with each active goal's check-in that day so
+// tapping a day can show which goals were done. A goal moved to the next day doesn't
+// count for that day at all: the day is judged on the goals that were left, and a day
+// where everything was moved is shown empty.
 export function thisWeek(
   completions: Completion[],
   plans: Plan[],
@@ -41,24 +66,35 @@ export function thisWeek(
 ) {
   const t = startOfDay(today);
   const monday = addDays(t, -((t.getDay() + 6) % 7));
-  const doneDays = new Set(completions.map((c) => c.date));
   return DAY_LABELS.map((label, i) => {
     const d = addDays(monday, i);
-    const active = plans.some(
-      (p) => startOfDay(p.createdAt) <= d && d <= p.deadline,
-    );
-    const status: DayStatus = doneDays.has(toISODate(d))
-      ? "done"
-      : d.getTime() === t.getTime()
-        ? "today"
-        : d < t && active
-          ? "missed"
-          : "upcoming";
-    return { label, date: d.getDate(), status };
+    const iso = toISODate(d);
+    const goals = plans
+      .filter((p) => activeOn(p, d))
+      .map((p) => ({
+        title: p.goal,
+        kind: completions.find((c) => c.goalId === p.id && c.date === iso)
+          ?.kind,
+      }))
+      .filter((g) => g.kind !== "moved");
+    const doneCount = goals.filter((g) => g.kind && finished(g.kind)).length;
+    const status: DayStatus =
+      goals.length > 0 && doneCount === goals.length
+        ? "done"
+        : doneCount > 0
+          ? "partial"
+          : d.getTime() === t.getTime()
+            ? "today"
+            : d < t && goals.length > 0
+              ? "missed"
+              : "upcoming";
+    return { label, iso, date: d.getDate(), status, goals, doneCount };
   });
 }
 
-// "15 min/day" -> 15, "1hr+/day" -> 60.
+export type WeekDay = ReturnType<typeof thisWeek>[number];
+
+// "15 min/day" -> 15, "1hr+/day" -> 60, "45 min/day" -> 45.
 export function minutesPerDay(commitment: string) {
   const n = Number(/\d+(\.\d+)?/.exec(commitment)?.[0] ?? 0);
   return /hr/.test(commitment) ? n * 60 : n;
@@ -74,7 +110,18 @@ export function formatMinutes(value: number) {
 // milestones have been reached, which the Goals tab shows too.
 export function journey(plan: Plan, completions: Completion[]) {
   const perDay = minutesPerDay(plan.commitment);
-  const done = completions.filter((c) => c.goalId === plan.id).length * perDay;
+  const done = completions
+    .filter((c) => c.goalId === plan.id)
+    .reduce(
+      (sum, c) =>
+        sum +
+        (c.kind === "done"
+          ? perDay
+          : c.kind === "short"
+            ? Math.min(SHORT_VERSION_MINUTES, perDay)
+            : 0),
+      0,
+    );
   // Time you'd have put in by `date`, counting from the day the plan was made.
   const targetBy = (date: Date) =>
     Math.max(0, daysBetween(plan.createdAt, date) + 1) * perDay;
@@ -82,7 +129,7 @@ export function journey(plan: Plan, completions: Completion[]) {
   // out-of-order dates still make a sensible track.
   const values = [0];
   for (const step of plan.steps) {
-    const due = parseISODate(step.dueDate) ?? plan.deadline;
+    const due = parseISODate(step.dueDate) ?? plan.deadline ?? new Date();
     values.push(Math.max(values[values.length - 1], targetBy(due)));
   }
   let currentIndex = 0;
@@ -98,21 +145,52 @@ export function journey(plan: Plan, completions: Completion[]) {
   };
 }
 
-// Every check-off, newest first and grouped by day, with the step that was being worked
-// on that day (the first step not yet due). Check-offs for deleted goals are left out.
+// Every finished step (done or short version), newest first and grouped by day, with the
+// step that was being worked on that day (the first step not yet due). Check-ins for
+// deleted goals and moved steps are left out.
 export function doneHistory(plans: Plan[], completions: Completion[]) {
   const byId = new Map(plans.map((p) => [p.id, p]));
   const days = new Map<
     string,
-    { plan: Plan; step: Plan["steps"][number] | undefined }[]
+    {
+      plan: Plan;
+      step: Plan["steps"][number] | undefined;
+      kind: CheckInKind;
+    }[]
   >();
-  const sorted = [...completions].sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = completions
+    .filter((c) => finished(c.kind))
+    .sort((a, b) => b.date.localeCompare(a.date));
   for (const c of sorted) {
     const plan = byId.get(c.goalId);
     if (!plan) continue;
     const step =
       plan.steps.find((s) => s.dueDate >= c.date) ?? plan.steps.at(-1);
-    days.set(c.date, [...(days.get(c.date) ?? []), { plan, step }]);
+    days.set(c.date, [
+      ...(days.get(c.date) ?? []),
+      { plan, step, kind: c.kind },
+    ]);
   }
   return [...days].map(([date, items]) => ({ date, items }));
+}
+
+// The last 7 days for one goal, ending today, with how each went ("done", "short", ...).
+// Today only counts once something is checked off, so an unfinished today isn't "missed".
+// Used by the weekly review's recap and its AI prompt.
+export function pastWeek(plan: Plan, completions: Completion[]) {
+  const today = startOfDay(new Date());
+  return [6, 5, 4, 3, 2, 1, 0].map((n) => {
+    const d = addDays(today, -n);
+    const iso = toISODate(d);
+    const kind = completions.find(
+      (c) => c.goalId === plan.id && c.date === iso,
+    )?.kind;
+    return {
+      iso,
+      label: n === 0 ? "Today" : DAY_LABELS[(d.getDay() + 6) % 7],
+      isToday: n === 0,
+      active: activeOn(plan, d) && (n > 0 || (!!kind && finished(kind))),
+      kind,
+    };
+  });
 }

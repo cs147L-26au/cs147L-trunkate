@@ -1,21 +1,32 @@
-// The revised steps for one goal from the weekly review, with new and changed steps
-// marked. "Looks good" saves them to the plan; "Keep my old plan" goes back unchanged.
+// The revised steps for one goal from the weekly review. Changed steps show the old
+// title/date struck through above the new one; new steps are marked. Tap the pencil to
+// tweak a suggested step before accepting. "Use this plan" saves; "Keep my plan" goes back.
 import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pencil } from "../../components/Icons";
 import ScreenFooter from "../../components/ScreenFooter";
 import ScreenHeader from "../../components/ScreenHeader";
+import StepEditModal from "../../components/StepEditModal";
 import { getPlan, updateSteps } from "../../data/planStore";
 import { formatShortDate, parseISODate } from "../../lib/dates";
 import { reviewSession, stepChanged } from "../../lib/revisePlan";
+import { showToast } from "../../lib/toast";
 import { colors, radius, weight } from "../../theme";
+
+const dueText = (iso: string) => {
+  const d = parseISODate(iso);
+  return d ? `Due ${formatShortDate(d)}` : "";
+};
 
 export default function UpdatedPlan() {
   const { goalId } = useLocalSearchParams<{ goalId: string }>();
   const plan = getPlan(goalId);
   const result = reviewSession.results.find((r) => r.goalId === goalId);
-  const steps = result?.revision?.steps;
+  const [steps, setSteps] = useState(result?.revision?.steps ?? []);
+  const [editing, setEditing] = useState<string | null>(null);
 
-  if (!plan || !steps) {
+  if (!plan || !result?.revision) {
     return (
       <View style={styles.screen}>
         <ScreenHeader title="Updated plan" />
@@ -27,27 +38,30 @@ export default function UpdatedPlan() {
   }
 
   const before = new Map(plan.steps.map((s) => [s.id, s]));
-  const removed = plan.steps.length - steps.length;
+  const kept = new Set(steps.map((s) => s.id));
+  const removedSteps = plan.steps.filter((s) => !kept.has(s.id));
+  const editingStep = steps.find((s) => s.id === editing) ?? null;
+
   const apply = () => {
     updateSteps(goalId, steps);
-    result!.applied = true;
+    result.applied = true;
+    result.revision = { ...result.revision!, steps };
+    showToast("Plan updated");
     router.back();
   };
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="Updated plan" />
+      <ScreenHeader title="Updated plan" subtitle={plan.goal} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.heading}>{plan.goal}</Text>
+        <Text style={styles.intro}>
+          Here’s what would change. Old values are crossed out.
+        </Text>
         <View style={styles.list}>
           {steps.map((step, i) => {
             const old = before.get(step.id);
-            const badge = !old
-              ? "New"
-              : stepChanged(old, step)
-                ? "Changed"
-                : null;
-            const due = parseISODate(step.dueDate);
+            const isNew = !old;
+            const changed = !!old && stepChanged(old, step);
             return (
               <View
                 key={step.id}
@@ -55,40 +69,91 @@ export default function UpdatedPlan() {
                   styles.row,
                   i === 0 && styles.first,
                   i === steps.length - 1 && styles.last,
-                  badge && styles.moved,
+                  (isNew || changed) && styles.highlight,
                 ]}
               >
                 <View style={styles.text}>
-                  <Text style={styles.title}>{step.title}</Text>
-                  <Text style={styles.detail}>{step.detail}</Text>
-                  {due && (
-                    <Text style={styles.due}>Due {formatShortDate(due)}</Text>
+                  {(isNew || changed) && (
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>
+                        {isNew ? "New" : "Changed"}
+                      </Text>
+                    </View>
                   )}
-                </View>
-                {badge && (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{badge}</Text>
+                  {changed && old.title !== step.title && (
+                    <Text style={styles.old}>{old.title}</Text>
+                  )}
+                  <Text style={styles.title}>{step.title}</Text>
+                  {changed && old.detail !== step.detail && (
+                    <Text style={[styles.old, styles.oldDetail]}>
+                      {old.detail}
+                    </Text>
+                  )}
+                  <Text style={styles.detail}>{step.detail}</Text>
+                  <View style={styles.dueRow}>
+                    {changed && old.dueDate !== step.dueDate && (
+                      <Text style={[styles.old, styles.oldDue]}>
+                        {dueText(old.dueDate)}
+                      </Text>
+                    )}
+                    {changed && old.dueDate !== step.dueDate && (
+                      <Text style={styles.arrow}>→</Text>
+                    )}
+                    <Text style={styles.due}>{dueText(step.dueDate)}</Text>
                   </View>
-                )}
+                </View>
+                <Pressable
+                  onPress={() => setEditing(step.id)}
+                  hitSlop={8}
+                  style={styles.edit}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit "${step.title}"`}
+                >
+                  <Pencil color={colors.muted} size={18} />
+                </Pressable>
               </View>
             );
           })}
         </View>
-        {removed > 0 && (
-          <Text style={styles.note}>
-            {removed} step{removed > 1 ? "s" : ""} removed.
-          </Text>
+        {removedSteps.length > 0 && (
+          <View style={styles.removed}>
+            <Text style={styles.removedLabel}>Removed</Text>
+            {removedSteps.map((s) => (
+              <Text key={s.id} style={styles.old}>
+                {s.title}
+              </Text>
+            ))}
+          </View>
         )}
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => {
+            result.kept = true;
+            router.back();
+          }}
           hitSlop={10}
           accessibilityRole="button"
           style={styles.keep}
         >
-          <Text style={styles.keepText}>Keep my old plan</Text>
+          <Text style={styles.keepText}>Keep my plan</Text>
         </Pressable>
       </ScrollView>
-      <ScreenFooter title="Looks good" onPress={apply} />
+      <ScreenFooter title="Use this plan" onPress={apply} />
+
+      <StepEditModal
+        visible={editingStep !== null}
+        step={editingStep}
+        onSave={(draft) => {
+          setSteps(
+            steps.map((s) => (s.id === editing ? { ...s, ...draft } : s)),
+          );
+          setEditing(null);
+        }}
+        onDelete={() => {
+          setSteps(steps.filter((s) => s.id !== editing));
+          setEditing(null);
+        }}
+        onClose={() => setEditing(null)}
+      />
     </View>
   );
 }
@@ -103,25 +168,22 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 40,
   },
-  heading: { fontSize: 22, fontWeight: weight.bold, color: colors.heading },
+  intro: { fontSize: 15, fontWeight: weight.regular, color: colors.muted },
   list: { gap: 2 },
   row: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 12,
     backgroundColor: colors.surface,
     paddingHorizontal: 20,
     paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   last: {
     borderBottomLeftRadius: radius.lg,
     borderBottomRightRadius: radius.lg,
-    borderBottomWidth: 0,
   },
-  moved: { backgroundColor: colors.lavender },
+  highlight: { backgroundColor: "#F3F0FD" },
   text: { flex: 1, gap: 4 },
   title: { fontSize: 17, fontWeight: weight.semibold, color: colors.text },
   detail: {
@@ -130,15 +192,44 @@ const styles = StyleSheet.create({
     fontWeight: weight.regular,
     color: colors.muted,
   },
-  due: { fontSize: 14, fontWeight: weight.medium, color: colors.primarySoft },
-  badge: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+  old: {
+    fontSize: 15,
+    fontWeight: weight.regular,
+    color: colors.muted,
+    textDecorationLine: "line-through",
   },
-  badgeText: { fontSize: 14, fontWeight: weight.medium, color: colors.primary },
-  note: { fontSize: 15, fontWeight: weight.regular, color: colors.muted },
+  oldDetail: { fontSize: 14 },
+  oldDue: { fontSize: 14 },
+  dueRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
+  arrow: { fontSize: 14, color: colors.muted },
+  due: { fontSize: 14, fontWeight: weight.semibold, color: colors.primary },
+  badge: {
+    alignSelf: "flex-start",
+    backgroundColor: colors.lavender,
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginBottom: 2,
+  },
+  badgeText: {
+    fontSize: 13,
+    fontWeight: weight.semibold,
+    color: colors.heading,
+  },
+  edit: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: colors.background,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removed: { gap: 6 },
+  removedLabel: {
+    fontSize: 15,
+    fontWeight: weight.semibold,
+    color: colors.muted,
+  },
   keep: { alignSelf: "center" },
   keepText: {
     fontSize: 17,

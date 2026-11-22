@@ -35,7 +35,7 @@ your SUNet ID can see your data, so this is for prototyping only.
 
 1. Create a Supabase project.
 2. Open the SQL editor and run each file in `supabase/migrations/` in order
-   (`0001_init.sql` through `0005_time_only_goals.sql`).
+   (`0001_init.sql` through `0006_checkins_ongoing_review.sql`).
    Then run `supabase/demo_seed.sql` to fill in a demo account: sign in as `demo`.
    Run it again before a demo to reset it with fresh dates.
 3. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and
@@ -70,7 +70,7 @@ below, then start its server:
 npm run start:dev
 ```
 
-Scan the QR code to open your installed development app. 
+Scan the QR code to open your installed development app.
 
 ## For build leaders: generate builds
 

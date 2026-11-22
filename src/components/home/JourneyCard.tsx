@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
+import { ChevronRight } from "../Icons";
 import Mascot from "../Mascot";
 
 type Props = {
@@ -8,6 +9,7 @@ type Props = {
   milestones: string[]; // labels, starting point first
   currentIndex: number;
   progressLabel: string; // "2.5 h of 15 h"
+  onPress?: () => void; // opens the goal's plan
 };
 
 const NODE_ROW_TOP = 44; // space above the track for the mascot / sparkle
@@ -17,65 +19,78 @@ export default function JourneyCard({
   milestones,
   currentIndex,
   progressLabel,
+  onPress,
 }: Props) {
   const count = milestones.length;
   // Each milestone sits in the centre of an equal-width column.
   const center = (i: number) => `${((i + 0.5) / count) * 100}%` as const;
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.header}>
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={styles.progress}>{progressLabel}</Text>
-      </View>
-
-      <View>
-        {/* Track: grey line across, green line up to the current milestone */}
-        <View style={[styles.track, { left: center(0), right: center(0) }]} />
-        <View
-          style={[
-            styles.track,
-            styles.trackDone,
-            {
-              left: center(0),
-              width: `${(currentIndex / count) * 100}%` as const,
-            },
-          ]}
-        />
-
-        <View style={styles.row}>
-          {milestones.map((label, i) => {
-            const passed = i <= currentIndex;
-            return (
-              <View key={i} style={styles.column}>
-                <View style={styles.above}>
-                  {i === currentIndex && <Mascot size={40} />}
-                  {i === count - 1 && <Text style={styles.sparkle}>✦</Text>}
-                </View>
-                <Node
-                  state={
-                    i < currentIndex
-                      ? "done"
-                      : i === currentIndex
-                        ? "current"
-                        : "todo"
-                  }
-                />
-                <Text
-                  style={[styles.label, passed && styles.labelPassed]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {label}
-                </Text>
-              </View>
-            );
-          })}
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => pressed && { opacity: 0.85 }}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, time put in ${progressLabel}. Open plan`}
+    >
+      <Card style={styles.card}>
+        <View style={styles.header}>
+          <View style={styles.titleRow}>
+            <Text style={styles.title} numberOfLines={1}>
+              {title}
+            </Text>
+            {onPress && <ChevronRight size={14} />}
+          </View>
+          {/* Says what the number measures: time put in so far vs. the whole plan. */}
+          <Text style={styles.progress}>Time put in: {progressLabel}</Text>
         </View>
-      </View>
-    </Card>
+
+        <View>
+          {/* Track: grey line across, green line up to the current milestone */}
+          <View style={[styles.track, { left: center(0), right: center(0) }]} />
+          <View
+            style={[
+              styles.track,
+              styles.trackDone,
+              {
+                left: center(0),
+                width: `${(currentIndex / count) * 100}%` as const,
+              },
+            ]}
+          />
+
+          <View style={styles.row}>
+            {milestones.map((label, i) => {
+              const passed = i <= currentIndex;
+              return (
+                <View key={i} style={styles.column}>
+                  <View style={styles.above}>
+                    {i === currentIndex && <Mascot size={40} />}
+                    {i === count - 1 && <Text style={styles.sparkle}>✦</Text>}
+                  </View>
+                  <Node
+                    state={
+                      i < currentIndex
+                        ? "done"
+                        : i === currentIndex
+                          ? "current"
+                          : "todo"
+                    }
+                  />
+                  <Text
+                    style={[styles.label, passed && styles.labelPassed]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {label}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      </Card>
+    </Pressable>
   );
 }
 
@@ -109,19 +124,15 @@ const HALO = 30;
 
 const styles = StyleSheet.create({
   card: { paddingBottom: 16 },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 12,
-  },
+  header: { gap: 2 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: {
-    flex: 1,
+    flexShrink: 1,
     fontSize: 20,
     fontWeight: weight.semibold,
     color: colors.heading,
   },
-  progress: { fontSize: 14, fontWeight: weight.regular, color: colors.muted },
+  progress: { fontSize: 14, fontWeight: weight.medium, color: colors.muted },
   row: { flexDirection: "row" },
   column: { flex: 1, alignItems: "center" },
   above: {
@@ -160,7 +171,7 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
   },
   label: {
-    fontWeight: weight.light,
+    fontWeight: weight.regular,
     fontSize: 13,
     color: colors.muted,
     marginTop: 4,

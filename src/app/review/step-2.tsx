@@ -1,11 +1,13 @@
 // Step 2 of the weekly review: asks the LLM to adjust each saved goal's plan given this
 // week's check-offs and what got in the way (step 1), then shows one suggestion per goal.
-// "See changes" opens the revised steps; "Finish review" ends the review.
+// "Review changes" opens the revised steps (before → after); "Keep my plan" leaves it as is.
+// "Finish review" ends the review.
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { BouncingDots } from "../../components/LoadingScreen";
 import Mascot from "../../components/Mascot";
+import PrimaryButton from "../../components/PrimaryButton";
 import ScreenFooter from "../../components/ScreenFooter";
 import ScreenHeader from "../../components/ScreenHeader";
 import StepIndicator from "../../components/StepIndicator";
@@ -94,6 +96,13 @@ export default function ReviewStepTwo() {
               result={r}
               title={getPlan(r.goalId)?.goal ?? "Goal"}
               onRetry={() => retry(r.goalId)}
+              onKeep={() =>
+                store(
+                  results.map((x) =>
+                    x.goalId === r.goalId ? { ...x, kept: true } : x,
+                  ),
+                )
+              }
             />
           ))
         )}
@@ -113,12 +122,14 @@ function SuggestionCard({
   result,
   title,
   onRetry,
+  onKeep,
 }: {
   result: GoalRevision;
   title: string;
   onRetry: () => void;
+  onKeep: () => void;
 }) {
-  const { revision, error, applied } = result;
+  const { revision, error, applied, kept } = result;
   const pending = !revision && !error;
 
   return (
@@ -138,17 +149,26 @@ function SuggestionCard({
             <Text style={styles.text}>{revision!.summary}</Text>
             {applied ? (
               <Text style={styles.applied}>✓ Plan updated</Text>
+            ) : kept ? (
+              <Text style={styles.kept}>Keeping your current plan</Text>
             ) : revision!.changed ? (
-              <Action
-                label="See changes"
-                onPress={() =>
-                  router.push({
-                    pathname: "/review/updated-plan",
-                    params: { goalId: result.goalId },
-                  })
-                }
-              />
-            ) : null}
+              <View style={styles.buttons}>
+                <PrimaryButton
+                  title="Review changes"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/review/updated-plan",
+                      params: { goalId: result.goalId },
+                    })
+                  }
+                />
+                <View style={styles.keep}>
+                  <Action label="Keep my plan" onPress={onKeep} />
+                </View>
+              </View>
+            ) : (
+              <Text style={styles.applied}>✓ You’re on track</Text>
+            )}
           </>
         )}
       </View>
@@ -177,7 +197,7 @@ const styles = StyleSheet.create({
   suggestion: {
     flexDirection: "row",
     gap: 16,
-    backgroundColor: colors.lavender,
+    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: 20,
   },
@@ -193,6 +213,14 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: weight.semibold,
     color: colors.primary,
+    marginTop: 4,
+  },
+  buttons: { gap: 12, marginTop: 4 },
+  keep: { alignItems: "center" },
+  kept: {
+    fontSize: 16,
+    fontWeight: weight.semibold,
+    color: colors.muted,
     marginTop: 4,
   },
   applied: {

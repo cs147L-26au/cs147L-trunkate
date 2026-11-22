@@ -18,27 +18,36 @@ import { useSettings } from "../data/settingsStore";
 import { setWalkthrough } from "../lib/session";
 import { colors, radius, weight } from "../theme";
 import JourneyCard from "./home/JourneyCard";
-import TodayStepCard from "./home/TodayStepCard";
+import type { CheckInKind } from "../data/completionStore";
+import TodayChecklist from "./home/TodayChecklist";
 import Mascot from "./Mascot";
 import PrimaryButton from "./PrimaryButton";
 import NextStepCard from "./upcoming/NextStepCard";
 
 const finish = () => setWalkthrough(false);
 
-// The one interactive picture: tap the card to try checking off a step.
+// The one interactive picture: the real Today checklist with a sample step to try.
 function TryCheckOff() {
-  const [done, setDone] = useState(false);
+  const [checkIn, setCheckIn] = useState<CheckInKind | undefined>();
   return (
     <View style={styles.picture}>
-      <TodayStepCard
-        title="Run 1 mile"
-        detail="An easy run/walk around your loop."
-        duration="30 min"
-        done={done}
-        onToggle={() => setDone(!done)}
+      <TodayChecklist
+        items={[
+          {
+            key: "sample",
+            title: "Run 1 mile",
+            detail: "An easy run/walk around your loop.",
+            goal: "Run a half marathon",
+            duration: "30 min",
+            checkIn,
+            onToggle: () => setCheckIn(checkIn ? undefined : "done"),
+            onShort: () => setCheckIn("short"),
+            onMove: () => setCheckIn("moved"),
+          },
+        ]}
       />
       <Text style={styles.tryIt}>
-        {done ? "Nice! That’s how it works." : "Try it: tap the card"}
+        {checkIn ? "Nice! That’s how it works." : "Try it: tap the step"}
       </Text>
     </View>
   );
@@ -59,17 +68,19 @@ export default function Walkthrough() {
     },
     {
       title: "Tell me your goal",
-      body: "Share a goal, a deadline and how much time a day you can give. I’ll turn it into a plan of small steps you can edit.",
+      body: "Share a goal, a deadline (or none, for a habit) and how much time a day you can give. I’ll turn it into small steps you can edit.",
       picture: (
         <View style={styles.picture}>
           <NextStepCard
             number={1}
-            title="Get set up"
+            weeks="Week 1"
+            title="Get your running gear"
             detail="Running shoes, a running app and a 1-mile loop."
           />
           <NextStepCard
             number={2}
-            title="Weeks 1–3"
+            weeks="Weeks 2–4"
+            title="Run/walk 1 mile"
             detail="Run/walk 1 mile, 3 times a week."
           />
         </View>
@@ -77,12 +88,12 @@ export default function Walkthrough() {
     },
     {
       title: "Check off today’s step",
-      body: "Each day, tap your step once you’ve done it. Reminders nudge you at the times you pick.",
+      body: "Tap your step once you’ve done it. Short on time? Tap ⋯ for a 5-minute version or move it to tomorrow.",
       picture: <TryCheckOff />,
     },
     {
       title: "Watch your journey grow",
-      body: "Every check-off moves you along and builds your streak. A weekly review helps you adjust the plan.",
+      body: "Every check-off adds time to your journey and builds your streak. At the end of the week, we’ll review and tune your plan together.",
       picture: (
         <View style={styles.picture}>
           <JourneyCard
@@ -165,7 +176,7 @@ const styles = StyleSheet.create({
   },
   picture: { alignSelf: "stretch", gap: 12 },
   tryIt: {
-    fontWeight: weight.light,
+    fontWeight: weight.regular,
     fontSize: 15,
     color: colors.muted,
     textAlign: "center",
@@ -177,7 +188,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   body: {
-    fontWeight: weight.light,
+    fontWeight: weight.regular,
     fontSize: 17,
     lineHeight: 24,
     color: colors.muted,

@@ -12,11 +12,12 @@ import Mascot from "../../components/Mascot";
 import GoalCard from "../../components/upcoming/GoalCard";
 import NextStepCard from "../../components/upcoming/NextStepCard";
 import { useCompletions } from "../../data/completionStore";
-import { currentStep, useSavedPlans } from "../../data/planStore";
+import { currentStep, stepWeeks, useSavedPlans } from "../../data/planStore";
 import {
   addDays,
   formatShortDate,
   parseISODate,
+  planLength,
   toISODate,
 } from "../../lib/dates";
 import { doneHistory, journey } from "../../lib/progress";
@@ -48,9 +49,9 @@ export default function GoalsScreen() {
 
         {plans.length === 0 ? (
           <View style={styles.empty}>
-            <Mascot size={120} />
+            <Mascot size={120} sparkle />
             <Text style={styles.emptyText}>
-              No goals yet. Tap + to add your first one.
+              No goals yet. Tap “New goal” and I’ll help you plan it.
             </Text>
           </View>
         ) : (
@@ -60,7 +61,11 @@ export default function GoalsScreen() {
                 <GoalCard
                   key={plan.id}
                   title={plan.goal}
-                  due={formatShortDate(plan.deadline)}
+                  due={
+                    plan.deadline
+                      ? `${planLength(plan.createdAt, plan.deadline)} · ends ${formatShortDate(plan.deadline)}`
+                      : `Ongoing · ${plan.commitment}`
+                  }
                   stepsDone={journey(plan, completions).stepsDone}
                   stepsTotal={plan.steps.length}
                   onPress={() => openPlan(plan.id)}
@@ -164,6 +169,7 @@ function UpcomingList() {
             <NextStepCard
               key={step.id}
               number={number}
+              weeks={stepWeeks(plan, number - 1)}
               title={step.title}
               detail={step.detail}
               due={plan.goal}
@@ -179,6 +185,7 @@ function UpcomingList() {
             <NextStepCard
               key={step.id}
               number={number}
+              weeks={stepWeeks(plan, number - 1)}
               title={step.title}
               detail={step.detail}
               due={`${plan.goal} · ${dueLabel(step.dueDate) ?? ""}`}
@@ -218,7 +225,7 @@ function DoneList() {
       <View style={styles.empty}>
         <Mascot size={120} />
         <Text style={styles.emptyText}>
-          Nothing checked off yet. Finished steps show up here.
+          Nothing checked off yet. Your finished steps will show up here.
         </Text>
       </View>
     );
@@ -233,7 +240,7 @@ function DoneList() {
         <View key={date} style={styles.section}>
           <Text style={styles.sectionLabel}>{dayLabel(date)}</Text>
           <Card style={styles.doneCard}>
-            {items.map(({ plan, step }, i) => (
+            {items.map(({ plan, step, kind }, i) => (
               <Pressable
                 key={plan.id}
                 onPress={() => openPlan(plan.id)}
@@ -247,7 +254,10 @@ function DoneList() {
                   <Text style={styles.doneTitle}>
                     {step?.title ?? plan.goal}
                   </Text>
-                  <Text style={styles.doneGoal}>{plan.goal}</Text>
+                  <Text style={styles.doneGoal}>
+                    {plan.goal}
+                    {kind === "short" ? " · 5-min version" : ""}
+                  </Text>
                 </View>
               </Pressable>
             ))}
@@ -272,7 +282,7 @@ const styles = StyleSheet.create({
   section: { gap: 14 },
   sectionLabel: {
     fontSize: 15,
-    fontWeight: weight.regular,
+    fontWeight: weight.semibold,
     color: colors.muted,
   },
   segmented: {

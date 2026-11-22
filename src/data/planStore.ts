@@ -3,7 +3,13 @@
 // Reads come from memory; saved plans and reminders are written through to Supabase
 // and loaded back by loadPlanStore() when the app starts. Drafts stay on the device.
 import { useSyncExternalStore } from "react";
-import { parseISODate, startOfDay, toISODate } from "../lib/dates";
+import {
+  addDays,
+  parseISODate,
+  startOfDay,
+  toISODate,
+  weekRange,
+} from "../lib/dates";
 import { logError, supabase } from "../lib/supabase";
 import type { PlanStep } from "../lib/generatePlan";
 import type { DayKey } from "../lib/reminders";
@@ -18,11 +24,12 @@ export type Reminders = {
 export type Plan = {
   id: string;
   goal: string;
-  deadline: Date;
+  deadline: Date | null; // null = ongoing goal (a habit with no end date)
   commitment: string; // time per day: "15 min/day", "1hr+/day", ...
   steps: (PlanStep & { id: string })[];
   saved: boolean;
   createdAt: Date; // when the goal was made; journey targets count from this day
+  warning?: string; // AI note that the time per day looks too tight (not stored)
 };
 
 const plans = new Map<string, Plan>();
@@ -42,7 +49,9 @@ export const stepOrder = (id: string) =>
   Number(/^step-(\d+)$/.exec(id)?.[1] ?? 0);
 
 export function saveDraft(
-  plan: Omit<Plan, "id" | "saved" | "createdAt">,
+  plan: Omit<Plan, "id" | "saved" | "createdAt" | "warning"> & {
+    warning?: string;
+  },
 ): Plan {
   const draft = {
     ...plan,
@@ -65,7 +74,7 @@ export function savePlan(id: string, steps: Plan["steps"]) {
     .upsert({
       id,
       goal: plan.goal,
-      deadline: toISODate(plan.deadline),
+      deadline: plan.deadline ? toISODate(plan.deadline) : null,
       commitment: plan.commitment,
       steps,
       created_at: plan.createdAt.toISOString(),
@@ -75,13 +84,38 @@ export function savePlan(id: string, steps: Plan["steps"]) {
 
 export const getPlan = (id: string) => plans.get(id);
 
+// Changes the goal's name, deadline (null = ongoing), time per day and optionally steps.
+export function updateGoal(
+  id: string,
+  changes: Partial<
+    Pick<Plan, "goal" | "deadline" | "commitment" | "steps" | "warning">
+  >,
+) {
+  const plan = plans.get(id);
+  if (!plan) return;
+  const next = { ...plan, ...changes };
+  plans.set(id, next);
+  emit();
+  if (!plan.saved) return;
+  supabase
+    .from("plans")
+    .update({
+      goal: next.goal,
+      deadline: next.deadline ? toISODate(next.deadline) : null,
+      commitment: next.commitment,
+      steps: next.steps,
+    })
+    .eq("id", id)
+    .then(logError("update goal"));
+}
+
 // Stores edited steps without changing whether the plan is saved (drafts stay drafts).
 export function updateSteps(id: string, steps: Plan["steps"]) {
   const plan = plans.get(id);
   if (!plan) return;
   plans.set(id, { ...plan, steps });
-  if (!plan.saved) return;
   emit();
+  if (!plan.saved) return;
   supabase
     .from("plans")
     .update({ steps })
@@ -127,7 +161,7 @@ export async function loadPlanStore() {
     plans.set(row.id, {
       id: row.id,
       goal: row.goal,
-      deadline: parseISODate(row.deadline) ?? new Date(),
+      deadline: row.deadline ? parseISODate(row.deadline) : null,
       commitment: row.commitment,
       steps,
       saved: true,
@@ -181,12 +215,40 @@ export function useSavedPlans(): Plan[] {
 // Returns undefined once every step's date has passed (or none have dates).
 export function currentStep(plan: Plan, today = new Date()) {
   const t = startOfDay(today);
-  return plan.steps.find((s) => {
-    const due = parseISODate(s.dueDate);
-    return due != null && due >= t;
-  });
+  return (
+    plan.steps.find((s) => {
+      const due = parseISODate(s.dueDate);
+      return due != null && due >= t;
+    }) ??
+    // An ongoing habit keeps its last step on Today after the milestones pass.
+    (plan.deadline ? undefined : plan.steps.at(-1))
+  );
 }
 
 // "30 min/day" -> "30 min" for the Today card.
 export const commitmentLabel = (plan: Plan) =>
   plan.commitment.replace(/\/day$/, "");
+
+// One plan (draft or saved). Re-renders when it changes.
+export function usePlan(id: string): Plan | undefined {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => plans.get(id),
+  );
+}
+
+// "Weeks 2–4": the part of the plan step i covers, from the day after the previous step
+// is due (or the day the goal was made) to its own due date.
+export function stepWeeks(plan: Plan, i: number) {
+  const due = parseISODate(plan.steps[i]?.dueDate ?? "");
+  if (!due) return undefined;
+  const prev = i > 0 ? parseISODate(plan.steps[i - 1].dueDate) : null;
+  return weekRange(
+    plan.createdAt,
+    prev ? addDays(prev, 1) : plan.createdAt,
+    due,
+  );
+}

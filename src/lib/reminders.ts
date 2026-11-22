@@ -18,6 +18,18 @@ export const WEEKDAYS = [
 export type DayKey = (typeof WEEKDAYS)[number]["key"];
 
 const CHANNEL_ID = "reminders";
+const CATEGORY_ID = "goal-reminder";
+export const SNOOZE_ACTION = "snooze";
+
+// Reminders carry a "Remind me in 1 hour" button. It opens the app, which then schedules
+// the follow-up (see the root layout); that's the reliable path in Expo Go.
+Notifications.setNotificationCategoryAsync(CATEGORY_ID, [
+  {
+    identifier: SNOOZE_ACTION,
+    buttonTitle: "Remind me in 1 hour",
+    options: { opensAppToForeground: true },
+  },
+]).catch(() => {});
 
 // Show reminders as banners even while the app is open.
 Notifications.setNotificationHandler({
@@ -49,18 +61,7 @@ export async function cancelGoalReminders(ids: string[]) {
   );
 }
 
-// "Every day at 6:00 AM", "M, W, F at 7:30 PM", ...
-export function describeReminders(days: DayKey[], time: TimeOfDay) {
-  const when =
-    days.length === 7
-      ? "Every day"
-      : WEEKDAYS.filter((d) => days.includes(d.key))
-          .map((d) => d.key)
-          .join(", ");
-  return `${when} at ${formatTime(time)}`;
-}
-
-const DAY_NAMES: Record<DayKey, string> = {
+export const DAY_NAMES: Record<DayKey, string> = {
   M: "Mon",
   T: "Tue",
   W: "Wed",
@@ -69,6 +70,17 @@ const DAY_NAMES: Record<DayKey, string> = {
   Sa: "Sat",
   Su: "Sun",
 };
+
+// "Every day at 6:00 AM", "Mon, Wed, Fri at 7:30 PM", ...
+export function describeReminders(days: DayKey[], time: TimeOfDay) {
+  const when =
+    days.length === 7
+      ? "Every day"
+      : WEEKDAYS.filter((d) => days.includes(d.key))
+          .map((d) => DAY_NAMES[d.key])
+          .join(", ");
+  return `${when} at ${formatTime(time)}`;
+}
 
 // "Every day · 6:00 AM", "Mon, Wed, Thu · 6:00 AM" (for the Settings list).
 export function describeSchedule(days: DayKey[], time: TimeOfDay) {
@@ -86,6 +98,7 @@ export async function scheduleGoalReminders(opts: {
   goal: string;
   days: DayKey[];
   time: TimeOfDay;
+  goalId: string; // tapping the reminder opens this goal's plan
   previousIds?: string[];
   silent?: boolean; // no sound, e.g. during quiet hours
 }): Promise<string[]> {
@@ -101,6 +114,8 @@ export async function scheduleGoalReminders(opts: {
           title: "Time for today’s step",
           body: `A little progress on “${opts.goal}” today.`,
           sound: !opts.silent,
+          data: { goalId: opts.goalId },
+          categoryIdentifier: CATEGORY_ID,
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
@@ -112,4 +127,21 @@ export async function scheduleGoalReminders(opts: {
       }),
     ),
   );
+}
+
+// One reminder an hour from now, for "Remind me in 1 hour" on a reminder.
+export function snoozeReminder(content: Notifications.NotificationContent) {
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: content.title ?? "Time for today’s step",
+      body: content.body ?? undefined,
+      data: content.data,
+      categoryIdentifier: CATEGORY_ID,
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 60 * 60,
+      channelId: CHANNEL_ID,
+    },
+  });
 }

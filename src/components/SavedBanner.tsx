@@ -83,5 +83,5 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, gap: 2 },
   title: { fontSize: 18, fontWeight: weight.semibold, color: colors.text },
-  message: { fontWeight: weight.light, fontSize: 15, color: colors.muted },
+  message: { fontWeight: weight.regular, fontSize: 15, color: colors.muted },
 });

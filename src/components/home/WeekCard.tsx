@@ -1,25 +1,78 @@
-import { StyleSheet, Text, View, ViewStyle } from "react-native";
-import type { DayStatus } from "../../lib/progress";
+// This week, Monday to Sunday. Each day shows how many of the goals active that day were
+// finished ("2/3" when partly done). Goals moved to the next day don't count for the day.
+// Tap a day to see each goal's check-in underneath. Today is selected to begin with.
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
+import type { WeekDay } from "../../lib/progress";
+import { parseISODate } from "../../lib/dates";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { Check } from "../Icons";
 
-type Day = { label: string; date: number; status: DayStatus };
+export default function WeekCard({ days }: { days: WeekDay[] }) {
+  const todayIso = days.find((d) => d.status === "today")?.iso;
+  const [selected, setSelected] = useState<string | undefined>(
+    todayIso ?? days.find((d) => d.goals.length)?.iso,
+  );
+  const day = days.find((d) => d.iso === selected);
 
-export default function WeekCard({ days }: { days: Day[] }) {
   return (
     <Card>
       <View style={styles.row}>
-        {days.map((day) => (
-          <View key={day.label} style={styles.column}>
-            <Text style={styles.dayLabel}>{day.label}</Text>
-            <DayCircle day={day} />
-          </View>
+        {days.map((d) => (
+          <Pressable
+            key={d.iso}
+            onPress={() => setSelected(d.iso)}
+            style={styles.column}
+            accessibilityRole="button"
+            accessibilityState={{ selected: d.iso === selected }}
+            accessibilityLabel={`${d.label}: ${describe(d)}`}
+          >
+            <Text
+              style={[styles.dayLabel, d.iso === selected && styles.dayLabelOn]}
+            >
+              {d.label}
+            </Text>
+            <DayCircle day={d} />
+            <View style={[styles.pick, d.iso === selected && styles.pickOn]} />
+          </Pressable>
         ))}
       </View>
 
+      {day && day.goals.length > 0 && (
+        <View style={styles.details}>
+          <Text style={styles.detailsTitle}>
+            {parseISODate(day.iso)?.toLocaleDateString(undefined, {
+              weekday: "long",
+              month: "short",
+              day: "numeric",
+            })}{" "}
+            · {day.doneCount} of {day.goals.length} done
+          </Text>
+          {day.goals.map((g) => (
+            <View key={g.title} style={styles.detailRow}>
+              <Text style={[styles.mark, markStyle(g.kind)]}>
+                {g.kind === "done" ? "✓" : g.kind === "short" ? "½" : "·"}
+              </Text>
+              <Text style={styles.detailText} numberOfLines={1}>
+                {g.title}
+                {g.kind === "short" ? " (5-min version)" : ""}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+
       <View style={styles.legend}>
         <LegendItem label="Done" dot={{ backgroundColor: colors.green }} />
+        <LegendItem
+          label="Partly"
+          dot={{
+            backgroundColor: colors.greenSoft,
+            borderWidth: 2,
+            borderColor: colors.green,
+          }}
+        />
         <LegendItem label="Missed" dot={{ backgroundColor: colors.gold }} />
         <LegendItem
           label="Today"
@@ -30,7 +83,14 @@ export default function WeekCard({ days }: { days: Day[] }) {
   );
 }
 
-function DayCircle({ day }: { day: Day }) {
+const describe = (d: WeekDay) =>
+  d.goals.length ? `${d.doneCount} of ${d.goals.length} done` : d.status;
+
+const markStyle = (kind: string | undefined) => ({
+  color: kind === "done" || kind === "short" ? colors.green : colors.muted,
+});
+
+function DayCircle({ day }: { day: WeekDay }) {
   switch (day.status) {
     case "done":
       return (
@@ -41,6 +101,19 @@ function DayCircle({ day }: { day: Day }) {
           ]}
         >
           <Check />
+        </View>
+      );
+    case "partial":
+      return (
+        <View
+          style={[
+            styles.circle,
+            { backgroundColor: colors.greenSoft, borderColor: colors.green },
+          ]}
+        >
+          <Text style={[styles.small, { color: colors.green }]}>
+            {day.doneCount}/{day.goals.length}
+          </Text>
         </View>
       );
     case "missed":
@@ -77,31 +150,67 @@ function LegendItem({ label, dot }: { label: string; dot: ViewStyle }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between" },
-  column: { alignItems: "center", gap: 10 },
-  dayLabel: { fontSize: 15, fontWeight: weight.regular, color: colors.muted },
+  column: { alignItems: "center", gap: 8 },
+  dayLabel: { fontSize: 14, fontWeight: weight.regular, color: colors.muted },
+  dayLabelOn: { color: colors.heading, fontWeight: weight.semibold },
   circle: {
-    width: 42,
-    height: 42,
+    width: 40,
+    height: 40,
     borderRadius: radius.pill,
     borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
+  pick: { width: 6, height: 6, borderRadius: radius.pill },
+  pickOn: { backgroundColor: colors.primary },
   missedDot: {
     width: 9,
     height: 9,
     borderRadius: radius.pill,
     backgroundColor: colors.gold,
   },
-  date: { fontSize: 16, fontWeight: weight.bold, color: colors.text },
+  date: { fontSize: 15, fontWeight: weight.bold, color: colors.text },
+  small: { fontSize: 12, fontWeight: weight.bold },
+  details: {
+    marginTop: 12,
+    padding: 14,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
+    gap: 6,
+  },
+  detailsTitle: {
+    fontSize: 14,
+    fontWeight: weight.semibold,
+    color: colors.heading,
+    marginBottom: 2,
+  },
+  detailRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  mark: {
+    width: 16,
+    textAlign: "center",
+    fontSize: 15,
+    fontWeight: weight.bold,
+  },
+  detailText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: weight.regular,
+    color: colors.text,
+  },
   legend: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "center",
-    gap: 22,
-    marginTop: 18,
+    columnGap: 16,
+    rowGap: 8,
+    marginTop: 16,
   },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendDot: { width: 10, height: 10, borderRadius: radius.pill },
-  legendLabel: { fontWeight: weight.light, fontSize: 15, color: colors.muted },
+  legendLabel: {
+    fontSize: 14,
+    fontWeight: weight.regular,
+    color: colors.muted,
+  },
 });

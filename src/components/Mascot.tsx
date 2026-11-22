@@ -23,6 +23,8 @@ type Props = {
   sparkle?: boolean;
   animated?: boolean;
   cheerKey?: number; // change it to make the elephant cheer
+  onPress?: () => void; // replaces the tap-to-cheer, e.g. to open the profile
+  accessibilityLabel?: string;
 };
 
 const skin = colors.lavender; // face + trunk
@@ -134,6 +136,8 @@ export default function Mascot({
   sparkle = true,
   animated = true,
   cheerKey,
+  onPress,
+  accessibilityLabel = "Trunk the elephant",
 }: Props) {
   const reduceMotion = useReduceMotion();
   const motion = useIdleMotion(animated && !reduceMotion);
@@ -212,11 +216,11 @@ export default function Mascot({
 
   return (
     <Pressable
-      onPress={cheer}
+      onPress={onPress ?? cheer}
       style={{ width: size, height: size }}
       accessibilityRole="button"
-      accessibilityLabel="Trunkate elephant"
-      accessibilityHint="Tap to say hi"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={onPress ? undefined : "Tap to say hi"}
     >
       {/* Ground shadow, shrinking a little as the elephant bobs up */}
       <Animated.View

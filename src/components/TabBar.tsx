@@ -63,6 +63,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   active: { backgroundColor: colors.lavender },
-  label: { fontSize: 13, fontWeight: weight.regular, color: colors.text },
-  activeLabel: { color: colors.primary },
+  label: { fontSize: 13, fontWeight: weight.medium, color: colors.text },
+  activeLabel: { color: colors.heading, fontWeight: weight.semibold },
 });
