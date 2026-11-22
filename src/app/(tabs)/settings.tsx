@@ -21,7 +21,7 @@ import { useReminders, useSavedPlans } from "../../data/planStore";
 import { updateSettings, useSettings } from "../../data/settingsStore";
 import { describeSchedule, ensurePermission } from "../../lib/reminders";
 import { syncAllReminders } from "../../lib/reminderSync";
-import { signOut, useSunetId } from "../../lib/session";
+import { setWalkthrough, signOut, useSunetId } from "../../lib/session";
 import { startOver } from "../../lib/startOver";
 import { colors, radius } from "../../theme";
 
@@ -131,6 +131,11 @@ export default function SettingsScreen() {
             title="My information"
             subtitle={settings.name.trim() || undefined}
             onPress={() => router.push("/settings/account")}
+          />
+          <Row
+            divider
+            title="Show walkthrough again"
+            onPress={() => setWalkthrough(true)}
           />
           <Row
             divider
