@@ -7,13 +7,12 @@ import { BouncingDots } from "../../components/LoadingScreen";
 import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import { newStepId, saveDraft } from "../../data/planStore";
-import { generatePlan, type GoalInput } from "../../lib/generatePlan";
+import { generatePlan } from "../../lib/generatePlan";
 import { colors, weight } from "../../theme";
 
 type Params = {
   goal: string;
   deadline: string;
-  goalType: GoalInput["goalType"];
   commitment: string;
 };
 
@@ -33,7 +32,6 @@ export default function GoalLoading() {
         const plan = saveDraft({
           goal: params.goal.trim(),
           deadline,
-          goalType: params.goalType,
           commitment: params.commitment,
           steps: steps.map((s) => ({ ...s, id: newStepId() })),
         });

@@ -9,8 +9,7 @@ import { toISODate } from "./dates";
 export type GoalInput = {
   goal: string;
   deadline: Date;
-  goalType: "General" | "Saving";
-  commitment: string; // e.g. "15 min/day" or "$25/week"
+  commitment: string; // time per day, e.g. "15 min/day"
 };
 
 const MODEL = "openai/gpt-6-luna";
@@ -28,7 +27,7 @@ const PlanSchema = z.object({ steps: z.array(StepSchema).min(1) });
 export type PlanStep = z.infer<typeof StepSchema>;
 
 const SYSTEM = `You are Trunkate, a coach who turns one specific goal into a specific, doable plan.
-Given a goal, a deadline and how much the person can commit, return 4 to 7 steps in order.
+Given a goal, a deadline and how much time per day the person can give, return 4 to 7 steps in order.
 
 Make every step specific to THIS goal, never generic:
 - Name the real thing to do: distances, reps, pages, dollar amounts, named techniques,
@@ -38,8 +37,7 @@ Make every step specific to THIS goal, never generic:
 - Never use filler steps like "Stay consistent", "Track your progress", "Stay motivated",
   "Review your plan" or "Keep going". Every step must be real work toward the goal.
 - The first step gets them set up with the exact gear, accounts or materials this goal needs.
-- Each step's work must fit the stated commitment (time per day, or money per week for savings goals).
-- For savings goals, give running totals and concrete ways to free up that money.
+- Each step's work must fit the stated time per day.
 
 Format:
 - Titles are short (2-4 words), or a time range such as "Weeks 3–6".
@@ -133,7 +131,6 @@ export async function askModel(system: string, user: string): Promise<unknown> {
 
 const describeGoal = (input: GoalInput) => [
   `Goal: ${input.goal.trim()}`,
-  `Goal type: ${input.goalType}`,
   `Commitment: ${input.commitment}`,
   `Today: ${toISODate(new Date())}`,
   `Deadline: ${toISODate(input.deadline)}`,

@@ -59,7 +59,7 @@ export default function Walkthrough() {
     },
     {
       title: "Tell me your goal",
-      body: "Share a goal, a deadline and how much time or money you can give. I’ll turn it into a plan of small steps you can edit.",
+      body: "Share a goal, a deadline and how much time a day you can give. I’ll turn it into a plan of small steps you can edit.",
       picture: (
         <View style={styles.picture}>
           <NextStepCard

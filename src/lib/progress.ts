@@ -1,11 +1,9 @@
 // Works out Home's streak, week and journey from the saved check-offs, so they always
 // match the history in Supabase.
 //
-// Journey amounts depend on the goal type:
-// - General goals ("15 min/day"): each day checked off counts the daily minutes.
-// - Saving goals ("$25/week"): each week with at least one check-off counts the weekly amount.
-// Milestones are the plan's steps; each is the amount you'd have by its due date if you
-// kept up the commitment every day (or week) from the day the goal was made.
+// Journey amounts are time: each day checked off counts the daily minutes ("15 min/day").
+// Milestones are the plan's steps; each is the time you'd have put in by its due date if
+// you kept up the commitment every day from the day the goal was made.
 import type { Completion } from "../data/completionStore";
 import type { Plan } from "../data/planStore";
 import {
@@ -60,57 +58,32 @@ export function thisWeek(
   });
 }
 
-type Rate =
-  { kind: "time"; minutesPerDay: number } | { kind: "money"; perWeek: number };
-
-// "15 min/day" -> 15 min a day, "1hr+/day" -> 60, "$25/week" -> $25 a week.
-export function commitmentRate(commitment: string): Rate {
+// "15 min/day" -> 15, "1hr+/day" -> 60.
+export function minutesPerDay(commitment: string) {
   const n = Number(/\d+(\.\d+)?/.exec(commitment)?.[0] ?? 0);
-  if (commitment.trim().startsWith("$")) return { kind: "money", perWeek: n };
-  return { kind: "time", minutesPerDay: /hr/.test(commitment) ? n * 60 : n };
+  return /hr/.test(commitment) ? n * 60 : n;
 }
 
-export function formatAmount(rate: Rate, value: number) {
-  if (rate.kind === "money") return `$${Math.round(value)}`;
+export function formatMinutes(value: number) {
   if (value < 60) return `${Math.round(value)} min`;
   const hours = value / 60;
   return `${hours < 10 ? Number(hours.toFixed(1)) : Math.round(hours)} h`;
 }
 
-// What the commitment adds up to from the day the plan was made through `date`.
-function targetBy(plan: Plan, rate: Rate, date: Date) {
-  const days = Math.max(0, daysBetween(plan.createdAt, date) + 1);
-  return rate.kind === "time"
-    ? days * rate.minutesPerDay
-    : Math.ceil(days / 7) * rate.perWeek;
-}
-
-// What the check-offs for this plan add up to.
-function amountDone(plan: Plan, rate: Rate, completions: Completion[]) {
-  const mine = completions.filter((c) => c.goalId === plan.id);
-  if (rate.kind === "time") return mine.length * rate.minutesPerDay;
-  // Saving: count each week (counted from the day the plan was made) once.
-  const weeks = new Set(
-    mine.map((c) =>
-      Math.floor(
-        daysBetween(plan.createdAt, parseISODate(c.date) ?? new Date()) / 7,
-      ),
-    ),
-  );
-  return weeks.size * rate.perWeek;
-}
-
 // Everything the journey card needs for one plan. `stepsDone` is how many step
 // milestones have been reached, which the Upcoming tab shows too.
 export function journey(plan: Plan, completions: Completion[]) {
-  const rate = commitmentRate(plan.commitment);
-  const done = amountDone(plan, rate, completions);
+  const perDay = minutesPerDay(plan.commitment);
+  const done = completions.filter((c) => c.goalId === plan.id).length * perDay;
+  // Time you'd have put in by `date`, counting from the day the plan was made.
+  const targetBy = (date: Date) =>
+    Math.max(0, daysBetween(plan.createdAt, date) + 1) * perDay;
   // Start at 0, then one milestone per step. Never decreasing, so steps with
   // out-of-order dates still make a sensible track.
   const values = [0];
   for (const step of plan.steps) {
     const due = parseISODate(step.dueDate) ?? plan.deadline;
-    values.push(Math.max(values[values.length - 1], targetBy(plan, rate, due)));
+    values.push(Math.max(values[values.length - 1], targetBy(due)));
   }
   let currentIndex = 0;
   values.forEach((v, i) => {
@@ -118,11 +91,9 @@ export function journey(plan: Plan, completions: Completion[]) {
   });
   const total = values[values.length - 1];
   return {
-    milestones: values.map((v, i) =>
-      i === 0 ? "Start" : formatAmount(rate, v),
-    ),
+    milestones: values.map((v, i) => (i === 0 ? "Start" : formatMinutes(v))),
     currentIndex,
-    progressLabel: `${formatAmount(rate, done)} of ${formatAmount(rate, total)}`,
+    progressLabel: `${formatMinutes(done)} of ${formatMinutes(total)}`,
     stepsDone: currentIndex,
   };
 }

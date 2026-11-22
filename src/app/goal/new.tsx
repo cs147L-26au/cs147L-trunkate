@@ -1,5 +1,5 @@
 // "New goal" form, opened from the + button on Home.
-// "Break it down" is enabled once the goal, deadline and time/savings amount are filled in.
+// "Break it down" is enabled once the goal, deadline and time per day are filled in.
 // It opens the loading screen, which asks Claude for a plan and then shows it.
 import { router } from "expo-router";
 import { useState } from "react";
@@ -20,27 +20,19 @@ import PrimaryButton from "../../components/PrimaryButton";
 import ScreenHeader from "../../components/ScreenHeader";
 import { colors, radius, weight } from "../../theme";
 
-const GOAL_TYPES = ["General", "Saving"] as const;
-type GoalType = (typeof GOAL_TYPES)[number];
-
-// The commitment question changes with the goal type: time for General, money for Saving.
-const COMMITMENT: Record<GoalType, { question: string; options: string[] }> = {
-  General: {
-    question: "How much can you give it?",
-    options: ["5 min/day", "15 min/day", "30 min/day", "1hr+/day"],
-  },
-  Saving: {
-    question: "How much can you save?",
-    options: ["$10/week", "$25/week", "$50/week", "$100+/week"],
-  },
-};
+// Every goal is measured in time per day.
+const COMMITMENT_OPTIONS = [
+  "5 min/day",
+  "15 min/day",
+  "30 min/day",
+  "1hr+/day",
+];
 
 export default function NewGoal() {
   const insets = useSafeAreaInsets();
   const [goal, setGoal] = useState("");
   const [deadline, setDeadline] = useState<Date | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [goalType, setGoalType] = useState<GoalType>("General");
   const [commitment, setCommitment] = useState<string | null>(null);
 
   const ready =
@@ -101,27 +93,9 @@ export default function NewGoal() {
           </View>
 
           <View>
-            <Text style={styles.smallLabel}>Goal type</Text>
+            <Text style={styles.subtitle}>How much time can you give it?</Text>
             <View style={styles.chips}>
-              {GOAL_TYPES.map((type) => (
-                <Chip
-                  key={type}
-                  label={type}
-                  filled
-                  selected={goalType === type}
-                  onPress={() => {
-                    if (type !== goalType) setCommitment(null);
-                    setGoalType(type);
-                  }}
-                />
-              ))}
-            </View>
-          </View>
-
-          <View>
-            <Text style={styles.subtitle}>{COMMITMENT[goalType].question}</Text>
-            <View style={styles.chips}>
-              {COMMITMENT[goalType].options.map((option) => (
+              {COMMITMENT_OPTIONS.map((option) => (
                 <Chip
                   key={option}
                   label={option}
@@ -151,7 +125,6 @@ export default function NewGoal() {
                 params: {
                   goal,
                   deadline: deadline.toISOString(),
-                  goalType,
                   commitment,
                 },
               })
@@ -182,13 +155,6 @@ const styles = StyleSheet.create({
     fontWeight: weight.medium,
     color: colors.text,
     marginBottom: 12,
-  },
-  smallLabel: {
-    fontWeight: weight.light,
-    fontSize: 14,
-    color: colors.muted,
-    marginBottom: 12,
-    marginTop: -4,
   },
   subtitle: {
     fontSize: 22,

@@ -30,6 +30,9 @@ function setCurrent(id: string | null) {
 async function loadUserData() {
   try {
     await Promise.all([loadPlanStore(), loadCompletions(), loadSettings()]);
+    // Start from a clean slate so reminders for goals deleted elsewhere (another device,
+    // a migration) don't keep firing, then schedule the ones that still exist.
+    await Notifications.cancelAllScheduledNotificationsAsync();
     await syncAllReminders();
   } catch (e) {
     console.warn("Couldn't load saved data from Supabase:", e);

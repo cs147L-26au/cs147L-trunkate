@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { parseISODate, startOfDay, toISODate } from "../lib/dates";
 import { logError, supabase } from "../lib/supabase";
-import type { GoalInput, PlanStep } from "../lib/generatePlan";
+import type { PlanStep } from "../lib/generatePlan";
 import type { DayKey } from "../lib/reminders";
 import type { TimeOfDay } from "../components/TimePickerModal";
 
@@ -19,8 +19,7 @@ export type Plan = {
   id: string;
   goal: string;
   deadline: Date;
-  goalType: GoalInput["goalType"];
-  commitment: string; // "15 min/day", "$25/week", ...
+  commitment: string; // time per day: "15 min/day", "1hr+/day", ...
   steps: (PlanStep & { id: string })[];
   saved: boolean;
   createdAt: Date; // when the goal was made; journey targets count from this day
@@ -67,7 +66,6 @@ export function savePlan(id: string, steps: Plan["steps"]) {
       id,
       goal: plan.goal,
       deadline: toISODate(plan.deadline),
-      goal_type: plan.goalType,
       commitment: plan.commitment,
       steps,
       created_at: plan.createdAt.toISOString(),
@@ -130,7 +128,6 @@ export async function loadPlanStore() {
       id: row.id,
       goal: row.goal,
       deadline: parseISODate(row.deadline) ?? new Date(),
-      goalType: row.goal_type,
       commitment: row.commitment,
       steps,
       saved: true,
@@ -190,6 +187,6 @@ export function currentStep(plan: Plan, today = new Date()) {
   });
 }
 
-// "30 min/day" -> "30 min" for the Today card; savings amounts stay as they are.
+// "30 min/day" -> "30 min" for the Today card.
 export const commitmentLabel = (plan: Plan) =>
   plan.commitment.replace(/\/day$/, "");

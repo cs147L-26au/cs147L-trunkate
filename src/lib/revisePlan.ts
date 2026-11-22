@@ -53,7 +53,6 @@ export async function revisePlan(
     SYSTEM,
     [
       `Goal: ${plan.goal}`,
-      `Goal type: ${plan.goalType}`,
       `Commitment: ${plan.commitment}`,
       `Today: ${toISODate(today)}`,
       `Deadline: ${toISODate(plan.deadline)}`,
