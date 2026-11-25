@@ -25,7 +25,12 @@ export default function Chip({
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
     >
-      <Text style={[styles.label, selected && filled && styles.filledLabel]}>
+      <Text
+        style={[
+          styles.label,
+          selected && (filled ? styles.filledLabel : styles.selectedLabel),
+        ]}
+      >
         {label}
       </Text>
     </Pressable>
@@ -55,4 +60,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   filledLabel: { color: "#FFFFFF" },
+  // Dark text on lavender for contrast.
+  selectedLabel: { color: colors.heading },
 });

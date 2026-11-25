@@ -42,13 +42,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: radius.md,
     height: 56,
+    paddingHorizontal: 24, // keeps the label clear of the edges if the button sizes to fit
     alignItems: "center",
     justifyContent: "center",
   },
   disabled: { backgroundColor: colors.lavenderDeep },
   secondary: { backgroundColor: colors.lavender },
   secondaryDisabled: { opacity: 0.5 },
-  secondaryLabel: { color: colors.primary },
+  secondaryLabel: { color: colors.heading },
   label: {
     color: "#FFFFFF",
     fontSize: 18,

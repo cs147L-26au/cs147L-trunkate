@@ -31,7 +31,7 @@ export default function QuietHours() {
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="Quiet hours" plain />
+      <ScreenHeader title="Quiet hours" />
 
       <View style={styles.content}>
         <TimeField

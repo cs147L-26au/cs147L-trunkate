@@ -5,8 +5,8 @@ import { colors, radius, weight } from "../theme";
 import { GearIcon, HomeIcon, ListIcon } from "./Icons";
 
 const tabs = [
-  { route: "index", label: "Home", Icon: HomeIcon },
-  { route: "upcoming", label: "Upcoming", Icon: ListIcon },
+  { route: "index", label: "Today", Icon: HomeIcon },
+  { route: "goals", label: "Goals", Icon: ListIcon },
   { route: "settings", label: "Settings", Icon: GearIcon },
 ];
 
@@ -63,6 +63,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   active: { backgroundColor: colors.lavender },
-  label: { fontSize: 13, fontWeight: weight.regular, color: colors.text },
-  activeLabel: { color: colors.primary },
+  label: { fontSize: 13, fontWeight: weight.medium, color: colors.text },
+  activeLabel: { color: colors.heading, fontWeight: weight.semibold },
 });

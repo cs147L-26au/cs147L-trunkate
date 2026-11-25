@@ -1,18 +1,23 @@
+// Today tab: Trunk's note for the day, your streak and week, today's tasks, your
+// journeys and the weekly review. The round initial top-right opens My information.
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Plus } from "../../components/Icons";
-import Mascot from "../../components/Mascot";
+import AddGoalButton from "../../components/AddGoalButton";
 import PrimaryButton from "../../components/PrimaryButton";
+import TrunkSays from "../../components/TrunkSays";
 import JourneyCard from "../../components/home/JourneyCard";
 import StreakCard from "../../components/home/StreakCard";
-import TodayStepCard from "../../components/home/TodayStepCard";
+import TodayChecklist, {
+  type ChecklistItem,
+} from "../../components/home/TodayChecklist";
 import WeekCard from "../../components/home/WeekCard";
 import {
-  isDone,
-  toggleCompletion,
+  checkInFor,
+  setCheckIn,
   useCompletions,
+  type CheckInKind,
 } from "../../data/completionStore";
 import {
   commitmentLabel,
@@ -20,143 +25,260 @@ import {
   useSavedPlans,
 } from "../../data/planStore";
 import { useSettings } from "../../data/settingsStore";
-import { toISODate } from "../../lib/dates";
+import { addDays, startOfDay, toISODate } from "../../lib/dates";
 import { journey, streak, thisWeek } from "../../lib/progress";
-import { colors, radius, shadow, weight } from "../../theme";
+import { setPlanNotice, usePlanNotice } from "../../lib/revisePlan";
+import { showToast } from "../../lib/toast";
+import { colors, radius, weight } from "../../theme";
 
-export default function HomeScreen() {
+// What Trunk says at the top, based on how the day is going.
+function trunkMessage(
+  name: string,
+  total: number,
+  done: number,
+  settled: number,
+) {
+  const hour = new Date().getHours();
+  const hello =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  if (total === 0)
+    return `${hello}! Nothing left for today. Want to start a new goal?`;
+  if (settled === total)
+    return done === total
+      ? "You finished everything today. I’m so proud of you!"
+      : "All set for today. Moving a step is okay, rest up!";
+  if (done === 0)
+    return `${hello}, ${name}! Here’s what’s on deck. One small step at a time.`;
+  return `Nice work! ${done} down, ${total - done} to go.`;
+}
+
+export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const plans = useSavedPlans();
   const completions = useCompletions();
-  const { showStreaks, name } = useSettings();
+  const { showStreaks, name, lastReviewed } = useSettings();
+  const notice = usePlanNotice();
   const today = toISODate(new Date());
-  // Bumped each time a step is checked off, to make the elephant cheer.
+  const displayName = name.trim() || "there";
+  // Bumped on each check-off so Trunk cheers.
   const [cheers, setCheers] = useState(0);
 
-  // The step each saved goal is working toward, in the order goals were saved.
-  // Checking one off records today as done for that goal.
-  const todaySteps = plans.flatMap((plan) => {
+  // Records how today went for a goal, with an Undo toast.
+  const checkIn = (goalId: string, title: string, kind: CheckInKind) => {
+    setCheckIn(goalId, kind);
+    if (kind !== "moved") setCheers((n) => n + 1);
+    showToast(
+      kind === "done"
+        ? `Checked off “${title}”`
+        : kind === "short"
+          ? "5-minute version logged. Streak kept!"
+          : "Moved to tomorrow",
+      { label: "Undo", onPress: () => setCheckIn(goalId, null) },
+    );
+  };
+
+  // Today's checklist: the step each goal is working toward, in the order goals were saved.
+  const checklist: ChecklistItem[] = plans.flatMap((plan) => {
     const step = currentStep(plan);
-    return step
-      ? [
-          {
-            key: step.id,
-            title: step.title,
-            detail: step.detail,
-            duration: commitmentLabel(plan),
-            done: isDone(completions, plan.id, today),
-            onToggle: () => {
-              if (!isDone(completions, plan.id, today)) setCheers((n) => n + 1);
-              toggleCompletion(plan.id);
-            },
-          },
-        ]
-      : [];
+    if (!step) return [];
+    const current = checkInFor(completions, plan.id, today)?.kind;
+    return [
+      {
+        key: plan.id,
+        title: step.title,
+        detail: step.detail,
+        goal: plan.goal,
+        duration: commitmentLabel(plan),
+        checkIn: current,
+        onToggle: () =>
+          current
+            ? setCheckIn(plan.id, null)
+            : checkIn(plan.id, step.title, "done"),
+        onShort: () => checkIn(plan.id, step.title, "short"),
+        onMove: () => checkIn(plan.id, step.title, "moved"),
+      },
+    ];
   });
+  const done = checklist.filter(
+    (i) => i.checkIn === "done" || i.checkIn === "short",
+  ).length;
+  const settled = checklist.filter((i) => i.checkIn).length;
+
+  // Weekly review: done this week (since Monday)? Otherwise it stands out Fri–Sun.
+  const now = startOfDay(new Date());
+  const monday = toISODate(addDays(now, -((now.getDay() + 6) % 7)));
+  const reviewedThisWeek = !!lastReviewed && lastReviewed >= monday;
+  const endOfWeek = [0, 5, 6].includes(now.getDay());
+
+  const reviewCard = plans.length > 0 && !reviewedThisWeek && endOfWeek && (
+    <TrunkSays
+      message="It’s the end of the week. Want to look back together and tune your plan?"
+      tone="white"
+      size={48}
+    >
+      <PrimaryButton
+        title="Start weekly review"
+        onPress={() => router.push("/review/step-1")}
+      />
+    </TrunkSays>
+  );
 
   return (
     <View style={styles.screen}>
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 16 },
+          { paddingTop: insets.top + 12 },
         ]}
       >
         <View style={styles.header}>
-          <Text style={styles.greeting} numberOfLines={1}>
-            Hi {name.trim() || "there"}
-          </Text>
-          <Mascot size={48} cheerKey={cheers} />
-        </View>
-
-        {showStreaks && <StreakCard days={streak(completions)} />}
-        <WeekCard days={thisWeek(completions, plans)} />
-
-        {plans.length === 0 && (
-          <View style={styles.empty}>
-            <Mascot size={72} sparkle />
-            <Text style={styles.emptyText}>
-              No goals yet. Tap + to add your first one.
+          <View style={{ flex: 1 }}>
+            <Text style={styles.date}>
+              {new Date().toLocaleDateString(undefined, {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+            </Text>
+            <Text style={styles.greeting} numberOfLines={1}>
+              Hi {displayName}
             </Text>
           </View>
+          <Pressable
+            onPress={() => router.push("/settings/account")}
+            style={styles.avatar}
+            accessibilityRole="button"
+            accessibilityLabel="My information"
+          >
+            <Text style={styles.avatarText}>
+              {displayName.charAt(0).toUpperCase()}
+            </Text>
+          </Pressable>
+        </View>
+
+        {notice ? (
+          <TrunkSays message={notice} tone="green" cheerKey={cheers}>
+            <Pressable
+              onPress={() => setPlanNotice(null)}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Text style={styles.link}>Got it</Text>
+            </Pressable>
+          </TrunkSays>
+        ) : plans.length === 0 ? (
+          <TrunkSays
+            message="Hi, I’m Trunk! Tell me a big goal and I’ll break it into small steps that fit your day."
+            size={72}
+            cheerKey={cheers}
+          >
+            <PrimaryButton
+              title="Start my first goal"
+              onPress={() => router.push("/goal/new")}
+            />
+          </TrunkSays>
+        ) : (
+          <TrunkSays
+            message={trunkMessage(displayName, checklist.length, done, settled)}
+            tone={
+              checklist.length > 0 && settled === checklist.length
+                ? "green"
+                : "lavender"
+            }
+            cheerKey={cheers}
+          />
         )}
 
-        {plans.map((plan) => {
-          const { stepsDone, ...props } = journey(plan, completions);
-          return <JourneyCard key={plan.id} title={plan.goal} {...props} />;
-        })}
+        {showStreaks && (
+          <>
+            <StreakCard days={streak(completions)} />
+            <WeekCard days={thisWeek(completions, plans)} />
+          </>
+        )}
 
-        {todaySteps.length > 0 && (
-          <View style={styles.todayList}>
-            <Text style={styles.sectionLabel}>Today’s step</Text>
-            {todaySteps.map(({ key, ...step }) => (
-              <TodayStepCard key={key} {...step} />
-            ))}
-          </View>
+        {reviewCard}
+
+        {checklist.length > 0 && (
+          <>
+            <Text style={styles.sectionLabel}>Today’s tasks</Text>
+            <TodayChecklist items={checklist} />
+          </>
         )}
 
         {plans.length > 0 && (
-          <PrimaryButton
-            variant="secondary"
-            title="Start weekly review"
-            onPress={() => router.push("/review/step-1")}
-          />
+          <>
+            <Text style={styles.sectionLabel}>Your journeys</Text>
+            {plans.map((plan) => {
+              const { stepsDone, ...props } = journey(plan, completions);
+              return (
+                <JourneyCard
+                  key={plan.id}
+                  title={plan.goal}
+                  {...props}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/plan/[goalId]",
+                      params: { goalId: plan.id },
+                    })
+                  }
+                />
+              );
+            })}
+          </>
         )}
+
+        {plans.length > 0 &&
+          (reviewedThisWeek ? (
+            <View style={styles.reviewed}>
+              <Text style={styles.reviewedText}>✓ Reviewed this week</Text>
+            </View>
+          ) : (
+            !endOfWeek && (
+              <PrimaryButton
+                variant="secondary"
+                title="Start weekly review"
+                onPress={() => router.push("/review/step-1")}
+              />
+            )
+          ))}
       </ScrollView>
 
-      <Pressable
-        style={styles.fab}
-        onPress={() => router.push("/goal/new")}
-        accessibilityRole="button"
-        accessibilityLabel="Add goal"
-      >
-        <Plus size={24} />
-      </Pressable>
+      <AddGoalButton />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: 20, paddingBottom: 110, gap: 18 },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 2,
-  },
-  greeting: {
-    flex: 1,
-    fontSize: 34,
-    fontWeight: weight.bold,
-    color: colors.heading,
-  },
-  empty: { alignItems: "center", gap: 12, paddingVertical: 12 },
-  emptyText: {
-    fontWeight: weight.light,
-    fontSize: 17,
-    color: colors.text,
-    textAlign: "center",
-  },
-  todayList: { gap: 12 },
-  sectionLabel: {
-    fontSize: 17,
-    fontWeight: weight.regular,
-    color: colors.muted,
-    marginBottom: 0,
-    marginTop: 4,
-  },
-  fab: {
-    position: "absolute",
-    right: 20,
-    bottom: 44,
-    width: 72,
-    height: 72,
+  content: { paddingHorizontal: 20, paddingBottom: 120, gap: 18 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  date: { fontSize: 15, fontWeight: weight.medium, color: colors.muted },
+  greeting: { fontSize: 34, fontWeight: weight.bold, color: colors.heading },
+  avatar: {
+    width: 44,
+    height: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.lavender,
     alignItems: "center",
     justifyContent: "center",
-    ...shadow,
-    shadowOpacity: 0.2,
+  },
+  avatarText: { fontSize: 18, fontWeight: weight.bold, color: colors.primary },
+  link: { fontSize: 16, fontWeight: weight.semibold, color: colors.primary },
+  sectionLabel: {
+    fontSize: 24,
+    fontWeight: weight.bold,
+    color: colors.heading,
+    marginTop: 8,
+  },
+  reviewed: {
+    alignItems: "center",
+    paddingVertical: 14,
+    borderRadius: radius.md,
+    backgroundColor: colors.greenSoft,
+  },
+  reviewedText: {
+    fontSize: 16,
+    fontWeight: weight.semibold,
+    color: colors.green,
   },
 });

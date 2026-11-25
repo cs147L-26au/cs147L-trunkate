@@ -8,7 +8,7 @@ import { toISODate } from "./dates";
 
 export type GoalInput = {
   goal: string;
-  deadline: Date;
+  deadline: Date | null; // null = ongoing goal (a habit with no end date)
   commitment: string; // time per day, e.g. "15 min/day"
 };
 
@@ -22,12 +22,16 @@ export const StepSchema = z.object({
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
-const PlanSchema = z.object({ steps: z.array(StepSchema).min(1) });
+const PlanSchema = z.object({
+  warning: z.string().optional(),
+  steps: z.array(StepSchema).min(1),
+});
 
 export type PlanStep = z.infer<typeof StepSchema>;
 
 const SYSTEM = `You are Trunkate, a coach who turns one specific goal into a specific, doable plan.
-Given a goal, a deadline and how much time per day the person can give, return 4 to 7 steps in order.
+Given a goal, a deadline (or "none" for an ongoing habit) and how much time per day the person
+can give, return 4 to 7 steps in order.
 
 Make every step specific to THIS goal, never generic:
 - Name the real thing to do: distances, reps, pages, dollar amounts, named techniques,
@@ -40,12 +44,18 @@ Make every step specific to THIS goal, never generic:
 - Each step's work must fit the stated time per day.
 
 Format:
-- Titles are short (2-4 words), or a time range such as "Weeks 3–6".
-- Details are one plain sentence, under 20 words.
+- The title IS the action, 2-6 words ("Run 3 miles nonstop"). Never a time range like "Weeks 3–6";
+  the app shows which weeks a step covers on its own.
+- Details are one plain sentence, under 20 words, saying exactly what to do in a session.
 - Due dates are spread out from today to the deadline; the last step is due on the deadline.
+  For an ongoing habit (no deadline), spread the steps over the next 12 weeks as milestones.
+
+Be honest about time: if the time per day is clearly too little to reach the goal safely by
+the deadline, still make the best plan you can, and set "warning" to one friendly sentence
+suggesting more time per day or a later deadline. Otherwise set "warning" to "".
 
 Reply with only a JSON object, no other text, in exactly this shape:
-{"steps": [{"title": "Get set up", "detail": "Buy running shoes, install Strava and map a flat 1-mile loop near home.", "dueDate": "YYYY-MM-DD"}]}`;
+{"warning": "", "steps": [{"title": "Get your running gear", "detail": "Buy running shoes, install Strava and map a flat 1-mile loop near home.", "dueDate": "YYYY-MM-DD"}]}`;
 
 // Used after the first plan: the person's feedback in their own words, applied to the
 // current steps. Same rules as SYSTEM, plus a short reply about what changed.
@@ -54,7 +64,7 @@ You already made a plan and the person has feedback. Rewrite the plan to follow 
 feedback closely, keeping what they didn't ask to change. Return the whole plan.
 
 Reply with only a JSON object, no other text, in exactly this shape:
-{"reply": "One friendly sentence under 25 words saying what you changed.", "steps": [{"title": "…", "detail": "…", "dueDate": "YYYY-MM-DD"}]}`;
+{"reply": "One friendly sentence under 25 words saying what you changed.", "warning": "", "steps": [{"title": "…", "detail": "…", "dueDate": "YYYY-MM-DD"}]}`;
 
 // Free models sometimes wrap JSON in ``` fences or add a sentence around it.
 function extractJSON(text: string): unknown {
@@ -133,19 +143,23 @@ const describeGoal = (input: GoalInput) => [
   `Goal: ${input.goal.trim()}`,
   `Commitment: ${input.commitment}`,
   `Today: ${toISODate(new Date())}`,
-  `Deadline: ${toISODate(input.deadline)}`,
+  `Deadline: ${input.deadline ? toISODate(input.deadline) : "none (ongoing habit)"}`,
 ];
 
-export async function generatePlan(input: GoalInput): Promise<PlanStep[]> {
+// The steps, plus a warning ("" if none) when the time per day looks too tight.
+export async function generatePlan(
+  input: GoalInput,
+): Promise<{ steps: PlanStep[]; warning: string }> {
   const reply = await askModel(SYSTEM, describeGoal(input).join("\n"));
   const parsed = PlanSchema.safeParse(reply);
   if (!parsed.success)
     throw new Error("Couldn't read the plan. Please try again.");
-  return parsed.data.steps;
+  return { steps: parsed.data.steps, warning: parsed.data.warning ?? "" };
 }
 
 const RefineSchema = z.object({
   reply: z.string().min(1),
+  warning: z.string().optional(),
   steps: z.array(StepSchema).min(1),
 });
 
@@ -155,7 +169,7 @@ export async function refinePlan(
   input: GoalInput,
   steps: PlanStep[],
   feedback: string,
-): Promise<{ reply: string; steps: PlanStep[] }> {
+): Promise<{ reply: string; warning: string; steps: PlanStep[] }> {
   const reply = await askModel(
     REFINE,
     [
@@ -170,5 +184,5 @@ export async function refinePlan(
   const parsed = RefineSchema.safeParse(reply);
   if (!parsed.success)
     throw new Error("Couldn't read the new plan. Please try again.");
-  return parsed.data;
+  return { ...parsed.data, warning: parsed.data.warning ?? "" };
 }

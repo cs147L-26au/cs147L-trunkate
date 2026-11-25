@@ -1,0 +1,173 @@
+// "Edit goal": change the goal's name, deadline (or no end date) and time per day.
+// When the deadline or time changes, the AI can rework the steps to fit (on by default).
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import GoalFields, {
+  formStyles,
+  missingFields,
+  type GoalValues,
+} from "../../components/GoalFields";
+import { BouncingDots } from "../../components/LoadingScreen";
+import PrimaryButton from "../../components/PrimaryButton";
+import ScreenHeader from "../../components/ScreenHeader";
+import { newStepId, updateGoal, usePlan } from "../../data/planStore";
+import { toISODate } from "../../lib/dates";
+import { refinePlan } from "../../lib/generatePlan";
+import { showToast } from "../../lib/toast";
+import { colors, radius, weight } from "../../theme";
+
+export default function EditGoal() {
+  const insets = useSafeAreaInsets();
+  const { goalId } = useLocalSearchParams<{ goalId: string }>();
+  const plan = usePlan(goalId);
+  const [values, setValues] = useState<GoalValues>({
+    goal: plan?.goal ?? "",
+    deadline: plan?.deadline ?? null,
+    ongoing: plan ? !plan.deadline : false,
+    commitment: plan?.commitment ?? null,
+  });
+  const [replan, setReplan] = useState(true);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!plan) return null;
+  const missing = missingFields(values);
+  const deadline = values.ongoing ? null : values.deadline;
+  const scheduleChanged =
+    (deadline ? toISODate(deadline) : "") !==
+      (plan.deadline ? toISODate(plan.deadline) : "") ||
+    values.commitment !== plan.commitment;
+
+  const save = async () => {
+    if (missing || !values.commitment) return;
+    const changes = {
+      goal: values.goal.trim(),
+      deadline,
+      commitment: values.commitment,
+    };
+    if (scheduleChanged && replan) {
+      setWorking(true);
+      setError(null);
+      try {
+        const result = await refinePlan(
+          { ...changes },
+          plan.steps,
+          `I changed my goal settings to: deadline ${deadline ? toISODate(deadline) : "none (ongoing)"}, ${values.commitment}. Rework the upcoming steps to fit.`,
+        );
+        updateGoal(goalId, {
+          ...changes,
+          warning: result.warning,
+          steps: result.steps.map((s, i) => ({
+            ...s,
+            id: plan.steps[i]?.id ?? newStepId(),
+          })),
+        });
+        showToast("Goal updated and steps reworked");
+      } catch (e) {
+        setWorking(false);
+        setError(e instanceof Error ? e.message : "Something went wrong.");
+        return;
+      }
+    } else {
+      updateGoal(goalId, { ...changes, warning: "" });
+      showToast("Goal updated");
+    }
+    router.back();
+  };
+
+  return (
+    <View style={styles.screen}>
+      <ScreenHeader title="Edit goal" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        <GoalFields value={values} onChange={setValues} />
+
+        {scheduleChanged && (
+          <Pressable
+            style={styles.replan}
+            onPress={() => setReplan((r) => !r)}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: replan }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.replanTitle}>Rework my steps to fit</Text>
+              <Text style={formStyles.hint}>
+                Trunk will adjust the steps for the new date and time.
+              </Text>
+            </View>
+            <Switch
+              value={replan}
+              onValueChange={setReplan}
+              trackColor={{ true: colors.primary, false: colors.border }}
+            />
+          </Pressable>
+        )}
+        {error && <Text style={styles.error}>{error}</Text>}
+      </ScrollView>
+
+      <View
+        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}
+      >
+        {working ? (
+          <View style={styles.working}>
+            <Text style={styles.workingText}>Reworking your plan</Text>
+            <BouncingDots style={styles.dots} />
+          </View>
+        ) : (
+          <>
+            {missing ? (
+              <Text style={[formStyles.hint, styles.missing]}>{missing}</Text>
+            ) : null}
+            <PrimaryButton
+              title="Save changes"
+              disabled={!!missing}
+              onPress={save}
+            />
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 26 },
+  replan: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  replanTitle: {
+    fontSize: 16,
+    fontWeight: weight.semibold,
+    color: colors.text,
+  },
+  error: { fontSize: 15, fontWeight: weight.regular, color: colors.danger },
+  footer: { paddingHorizontal: 20, paddingTop: 12 },
+  missing: { textAlign: "center", marginTop: 0, marginBottom: 10 },
+  working: {
+    height: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  workingText: { fontSize: 16, fontWeight: weight.medium, color: colors.muted },
+  dots: { marginTop: 0, height: 10, alignItems: "center" },
+});

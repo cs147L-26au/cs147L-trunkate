@@ -9,8 +9,12 @@ export const colors = {
   text: "#1C1A2E",
   muted: "#6B6878",
   border: "#ECE6DC",
-  green: "#5BAE84",
-  gold: "#D49A2E",
+  // Darker green and gold so checks, progress and "missed" marks meet WCAG contrast
+  // (green 5.2:1 on white for text; gold 3.7:1 for icons and outlines).
+  green: "#277A56",
+  greenSoft: "#E3F1EA", // tint for "partly done" and success banners
+  gold: "#B07A16",
+  goldSoft: "#FBEFD9", // tint for "moved" and warnings
   danger: "#C2413A",
 };
 

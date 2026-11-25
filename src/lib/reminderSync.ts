@@ -34,6 +34,7 @@ async function schedule(
     notificationsEnabled && title
       ? await scheduleGoalReminders({
           goal: title,
+          goalId,
           days,
           time,
           silent: isQuietTime(time, quietHours),

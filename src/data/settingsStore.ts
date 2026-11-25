@@ -9,6 +9,7 @@ export type Settings = {
   notificationsEnabled: boolean;
   quietHours: { start: TimeOfDay; end: TimeOfDay };
   showStreaks: boolean;
+  lastReviewed: string; // YYYY-MM-DD of the last finished weekly review, "" if never
 };
 
 const DEFAULTS: Settings = {
@@ -16,6 +17,7 @@ const DEFAULTS: Settings = {
   notificationsEnabled: true,
   quietHours: { start: { hour: 22, minute: 0 }, end: { hour: 7, minute: 0 } },
   showStreaks: true,
+  lastReviewed: "",
 };
 let settings = DEFAULTS;
 const listeners = new Set<() => void>();
@@ -41,6 +43,7 @@ export function updateSettings(patch: Partial<Settings>) {
       notifications_enabled: settings.notificationsEnabled,
       quiet_hours: settings.quietHours,
       show_streaks: settings.showStreaks,
+      last_reviewed: settings.lastReviewed || null,
     })
     .then(logError("save settings"));
 }
@@ -58,6 +61,7 @@ export async function loadSettings() {
     notificationsEnabled: data.notifications_enabled,
     quietHours: data.quiet_hours,
     showStreaks: data.show_streaks,
+    lastReviewed: data.last_reviewed ?? "",
   };
   listeners.forEach((l) => l());
 }

@@ -1,5 +1,5 @@
-// Settings tab: each goal's reminder schedule, notification preferences, streaks, account
-// and Start over.
+// Settings tab: app preferences only (notifications, quiet hours, streaks, account,
+// walkthrough, Start over). Each goal's reminders are on its plan in the Goals tab.
 import * as Notifications from "expo-notifications";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
@@ -17,9 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronRight } from "../../components/Icons";
 import PrimaryButton from "../../components/PrimaryButton";
 import { formatHour } from "../../components/TimePickerModal";
-import { useReminders, useSavedPlans } from "../../data/planStore";
 import { updateSettings, useSettings } from "../../data/settingsStore";
-import { describeSchedule, ensurePermission } from "../../lib/reminders";
+import { ensurePermission } from "../../lib/reminders";
 import { syncAllReminders } from "../../lib/reminderSync";
 import { setWalkthrough, signOut, useSunetId } from "../../lib/session";
 import { startOver } from "../../lib/startOver";
@@ -28,7 +27,6 @@ import { colors, radius, weight } from "../../theme";
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const settings = useSettings();
-  const plans = useSavedPlans();
   const sunetId = useSunetId();
   const [permitted, setPermitted] = useState(true);
 
@@ -76,24 +74,13 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 12 },
+        ]}
+      >
         <Text style={styles.headerTitle}>Settings</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content}>
-        {plans.length > 0 && (
-          <Section title="Goal schedules">
-            {plans.map((p, i) => (
-              <GoalScheduleRow
-                key={p.id}
-                goalId={p.id}
-                title={p.goal}
-                divider={i > 0}
-              />
-            ))}
-          </Section>
-        )}
-
         <Section title="Notification preferences">
           <Row
             title="Allow notifications"
@@ -113,16 +100,30 @@ export default function SettingsScreen() {
           />
         </Section>
 
-        <Section title="Streaks">
+        <Section title="Today">
           <Row
-            title="Show streaks"
+            title="Show streak and week"
+            subtitle="The streak count and this week’s days on Today"
             right={
               <Toggle
                 value={settings.showStreaks}
                 onChange={(on) => updateSettings({ showStreaks: on })}
-                label="Show streaks"
+                label="Show streak and week"
               />
             }
+          />
+        </Section>
+
+        <Section title="Help">
+          <Row
+            title="How Trunkate works"
+            subtitle="Steps, streaks, reviews and reminders"
+            onPress={() => router.push("/settings/help")}
+          />
+          <Row
+            divider
+            title="Show walkthrough again"
+            onPress={() => setWalkthrough(true)}
           />
         </Section>
 
@@ -131,11 +132,6 @@ export default function SettingsScreen() {
             title="My information"
             subtitle={settings.name.trim() || undefined}
             onPress={() => router.push("/settings/account")}
-          />
-          <Row
-            divider
-            title="Show walkthrough again"
-            onPress={() => setWalkthrough(true)}
           />
           <Row
             divider
@@ -160,35 +156,6 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
     </View>
-  );
-}
-
-function GoalScheduleRow({
-  goalId,
-  title,
-  divider,
-}: {
-  goalId: string;
-  title: string;
-  divider: boolean;
-}) {
-  const reminders = useReminders(goalId);
-  return (
-    <Row
-      divider={divider}
-      title={title}
-      subtitle={
-        reminders
-          ? describeSchedule(reminders.days, reminders.time)
-          : "No reminders"
-      }
-      onPress={() =>
-        router.push({
-          pathname: "/goal/reminders",
-          params: { goalId, mode: "edit" },
-        })
-      }
-    />
   );
 }
 
@@ -257,24 +224,17 @@ function Toggle({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    paddingBottom: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  headerTitle: { fontSize: 20, fontWeight: weight.bold, color: colors.text },
-  content: { padding: 20, paddingBottom: 32, gap: 26 },
+  headerTitle: { fontSize: 34, fontWeight: weight.bold, color: colors.heading },
+  content: { paddingHorizontal: 20, paddingBottom: 32, gap: 26 },
   section: { gap: 12 },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: weight.regular,
+    fontSize: 15,
+    fontWeight: weight.semibold,
     color: colors.muted,
   },
   signOut: { gap: 10 },
   signedInAs: {
-    fontWeight: weight.light,
+    fontWeight: weight.regular,
     fontSize: 15,
     color: colors.muted,
     textAlign: "center",
@@ -295,6 +255,10 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: 1.5, borderTopColor: colors.border },
   rowText: { flex: 1, gap: 4 },
   rowTitle: { fontSize: 17, fontWeight: weight.semibold, color: colors.text },
-  rowSubtitle: { fontWeight: weight.light, fontSize: 16, color: colors.muted },
+  rowSubtitle: {
+    fontWeight: weight.regular,
+    fontSize: 15,
+    color: colors.muted,
+  },
   danger: { color: colors.danger },
 });

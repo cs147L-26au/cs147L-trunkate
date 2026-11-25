@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
+import { ChevronRight } from "../Icons";
 
 type Props = {
   title: string;
@@ -26,13 +27,14 @@ export default function GoalCard({
       disabled={!onPress}
       style={({ pressed }) => pressed && { opacity: 0.85 }}
       accessibilityRole="button"
-      accessibilityLabel={`Edit plan for "${title}"`}
+      accessibilityLabel={`Open plan for "${title}"`}
     >
       <Card style={styles.card}>
         <View style={styles.row}>
           <Text style={styles.title}>{title}</Text>
-          <Text style={styles.small}>{due}</Text>
+          {onPress && <ChevronRight size={14} />}
         </View>
+        <Text style={styles.small}>{due}</Text>
 
         <View style={styles.row}>
           <Text style={styles.small}>
@@ -67,7 +69,7 @@ const styles = StyleSheet.create({
     fontWeight: weight.semibold,
     color: colors.text,
   },
-  small: { fontWeight: weight.light, fontSize: 13, color: colors.muted },
+  small: { fontWeight: weight.regular, fontSize: 14, color: colors.muted },
   percent: { fontSize: 19, fontWeight: weight.semibold, color: colors.green },
   track: {
     height: 8,

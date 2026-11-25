@@ -1,5 +1,6 @@
-// "Your plan": the goal's steps, each with a pencil to edit it.
-// "Save plan" adds the plan to Home and Upcoming (or updates it if it's already there).
+// "Your plan": the goal's steps, each with a pencil to edit it, plus "Edit goal" for the
+// name, deadline and time per day. Each step shows which weeks of the plan it covers.
+// "Save plan" adds the plan to Today and Goals (or updates it if it's already there).
 // Shows a plan the LLM just generated or one already saved (both from planStore).
 // `step` in the params opens that step's editor right away.
 // "Want changes?" sends feedback in your own words to the LLM, which rewrites the steps
@@ -19,23 +20,28 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Card from "../../components/Card";
 import { Pencil } from "../../components/Icons";
 import { BouncingDots } from "../../components/LoadingScreen";
-import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import SavedBanner from "../../components/SavedBanner";
 import ScreenHeader from "../../components/ScreenHeader";
 import StepEditModal, { type StepDraft } from "../../components/StepEditModal";
+import TrunkSays from "../../components/TrunkSays";
 import NextStepCard from "../../components/upcoming/NextStepCard";
 import {
+  commitmentLabel,
   getPlan,
   newStepId,
   savePlan,
   stepOrder,
+  stepWeeks,
+  updateGoal,
   updateSteps,
+  usePlan,
   useReminders,
 } from "../../data/planStore";
 import { refinePlan } from "../../lib/generatePlan";
 import { describeReminders } from "../../lib/reminders";
-import { formatShortDate, parseISODate } from "../../lib/dates";
+import { formatShortDate, parseISODate, planLength } from "../../lib/dates";
+import { showToast } from "../../lib/toast";
 import { colors, radius, weight } from "../../theme";
 
 type Step = StepDraft & { id: string };
@@ -49,26 +55,14 @@ const byDueDate = (steps: Step[]) =>
       stepOrder(a.id) - stepOrder(b.id),
   );
 
-function loadPlan(goalId: string) {
-  const plan = getPlan(goalId);
-  if (plan)
-    return {
-      title: plan.goal,
-      deadline: formatShortDate(plan.deadline),
-      steps: plan.steps,
-      stored: true,
-    };
-  return null;
-}
-
 export default function PlanGoal() {
   const insets = useSafeAreaInsets();
   const { goalId, step } = useLocalSearchParams<{
     goalId: string;
     step?: string;
   }>();
-  const [initial] = useState(() => loadPlan(goalId));
-  const [steps, setSteps] = useState<Step[]>(initial?.steps ?? []);
+  const plan = usePlan(goalId);
+  const steps: Step[] = plan?.steps ?? [];
   // "new" = adding a step, a step id = editing it, null = sheet closed.
   const [editing, setEditing] = useState<string | null>(step ?? null);
   // Bumped after each edit to flash the "Plan saved" banner.
@@ -76,17 +70,17 @@ export default function PlanGoal() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const reminders = useReminders(goalId);
   // A new goal that hasn't been saved yet sets up reminders after "Save plan" instead.
-  const isDraft = getPlan(goalId)?.saved === false;
+  const isDraft = plan?.saved === false;
   // Feedback for the LLM, its reply to the last round, and whether it's working.
   const [feedback, setFeedback] = useState("");
   const [reply, setReply] = useState<string | null>(null);
   const [refineError, setRefineError] = useState<string | null>(null);
   const [refining, setRefining] = useState(false);
 
-  if (!initial) {
+  if (!plan) {
     return (
       <View style={styles.screen}>
-        <ScreenHeader title="Your plan" plain />
+        <ScreenHeader title="Your plan" />
         <Text style={[styles.hint, { textAlign: "center", marginTop: 40 }]}>
           Goal not found.
         </Text>
@@ -100,10 +94,9 @@ export default function PlanGoal() {
       : null;
 
   // Every edit is stored right away (so the banner is true even if you leave with Back),
-  // without adding a draft plan to Home/Upcoming — that still happens on "Save plan".
+  // without adding a draft plan to Today/Goals — that still happens on "Save plan".
   const applyEdit = (next: Step[]) => {
-    setSteps(next);
-    if (initial.stored) updateSteps(goalId, next);
+    updateSteps(goalId, next);
     setEditing(null);
     setSavedKey((k) => k + 1);
     // Scroll up so the banner is in view.
@@ -120,8 +113,7 @@ export default function PlanGoal() {
     );
 
   const revise = async () => {
-    const plan = getPlan(goalId);
-    if (!plan || !feedback.trim() || refining) return;
+    if (!feedback.trim() || refining) return;
     setRefining(true);
     setRefineError(null);
     try {
@@ -135,6 +127,7 @@ export default function PlanGoal() {
           })),
         ),
       );
+      updateGoal(goalId, { warning: result.warning });
       setReply(result.reply);
       setFeedback("");
     } catch (e) {
@@ -144,20 +137,37 @@ export default function PlanGoal() {
     }
   };
 
+  // Deleting a step can be undone from the toast.
+  const deleteStep = () => {
+    const before = steps;
+    const removed = steps.find((s) => s.id === editing);
+    applyEdit(steps.filter((s) => s.id !== editing));
+    showToast(`Deleted “${removed?.title ?? "step"}”`, {
+      label: "Undo",
+      onPress: () => updateSteps(goalId, before),
+    });
+  };
+
   const savePlanAndExit = () => {
-    // Only plans in the store can be saved.
-    if (!initial.stored) return router.dismissAll();
     const isNewGoal = !getPlan(goalId)?.saved;
     savePlan(goalId, steps);
+    showToast(isNewGoal ? "Plan saved. Find it in Goals." : "Plan saved");
     // A brand-new goal goes on to set up reminders; edits to an existing one just return.
     if (isNewGoal)
       router.push({ pathname: "/goal/reminders", params: { goalId } });
     else router.dismissAll();
   };
 
+  const editGoal = () =>
+    router.push({ pathname: "/goal/edit", params: { goalId } });
+  const perSession = commitmentLabel(plan);
+
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="Your plan" plain />
+      <ScreenHeader
+        title="Your plan"
+        subtitle={isDraft ? "Step 2 of 3" : undefined}
+      />
 
       <ScrollView
         ref={scrollRef}
@@ -166,14 +176,37 @@ export default function PlanGoal() {
         automaticallyAdjustKeyboardInsets
       >
         <View style={styles.intro}>
-          <Text style={styles.title}>{initial.title}</Text>
-          <Text style={styles.hint}>By {initial.deadline}</Text>
-          <Text style={[styles.hint, { marginTop: 14 }]}>
-            Tap the pencil to edit any step.
+          <Text style={styles.title}>{plan.goal}</Text>
+          <Text style={styles.meta}>
+            {plan.deadline
+              ? `${planLength(plan.createdAt, plan.deadline)} · ends ${formatShortDate(plan.deadline)}`
+              : "Ongoing habit"}{" "}
+            · {plan.commitment}
           </Text>
+          <Pressable
+            onPress={editGoal}
+            hitSlop={8}
+            style={styles.editGoal}
+            accessibilityRole="button"
+          >
+            <Pencil color={colors.primary} size={14} />
+            <Text style={styles.editGoalText}>Edit goal</Text>
+          </Pressable>
         </View>
 
         <SavedBanner showKey={savedKey} />
+
+        {plan.warning ? (
+          <TrunkSays message={plan.warning} tone="gold" size={48}>
+            <Pressable
+              onPress={editGoal}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Text style={styles.editGoalText}>Change time or deadline</Text>
+            </Pressable>
+          </TrunkSays>
+        ) : null}
 
         <Card style={styles.feedback}>
           <Text style={styles.feedbackTitle}>Want changes?</Text>
@@ -207,13 +240,9 @@ export default function PlanGoal() {
           )}
         </Card>
 
-        {reply && (
-          <View style={styles.reply}>
-            <Mascot size={40} cheerKey={savedKey} />
-            <Text style={styles.replyText}>{reply}</Text>
-          </View>
-        )}
+        {reply && <TrunkSays message={reply} size={48} cheerKey={savedKey} />}
 
+        <Text style={styles.stepsHint}>Tap the pencil to edit any step.</Text>
         {steps.map((s, i) => {
           const due = parseISODate(s.dueDate);
           return (
@@ -222,7 +251,12 @@ export default function PlanGoal() {
               number={i + 1}
               title={s.title}
               detail={s.detail}
-              due={due ? `Due ${formatShortDate(due)}` : undefined}
+              weeks={stepWeeks(plan, i)}
+              due={
+                due
+                  ? `Due ${formatShortDate(due)} · ${perSession} a session`
+                  : undefined
+              }
               onEdit={() => setEditing(s.id)}
             />
           );
@@ -266,13 +300,16 @@ export default function PlanGoal() {
                 reminders ? "Edit reminders" : "Set up reminders"
               }
             >
-              <Pencil />
+              <Pencil color={colors.muted} size={18} />
             </Pressable>
           </Card>
         )}
 
         <View style={{ paddingBottom: insets.bottom }}>
-          <PrimaryButton title="Save plan" onPress={savePlanAndExit} />
+          <PrimaryButton
+            title={isDraft ? "Save plan" : "Done"}
+            onPress={savePlanAndExit}
+          />
         </View>
       </ScrollView>
 
@@ -282,7 +319,7 @@ export default function PlanGoal() {
         }
         step={editingStep}
         onSave={saveStep}
-        onDelete={() => applyEdit(steps.filter((s) => s.id !== editing))}
+        onDelete={deleteStep}
         onClose={() => setEditing(null)}
       />
     </View>
@@ -299,7 +336,26 @@ const styles = StyleSheet.create({
     color: colors.heading,
     marginBottom: 8,
   },
-  hint: { fontWeight: weight.light, fontSize: 15, color: colors.muted },
+  hint: { fontWeight: weight.regular, fontSize: 15, color: colors.muted },
+  meta: { fontWeight: weight.medium, fontSize: 15, color: colors.muted },
+  editGoal: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 12,
+    alignSelf: "flex-start",
+  },
+  editGoalText: {
+    fontSize: 16,
+    fontWeight: weight.semibold,
+    color: colors.primary,
+  },
+  stepsHint: {
+    fontWeight: weight.semibold,
+    fontSize: 15,
+    color: colors.muted,
+    marginTop: 4,
+  },
   reminders: {
     flexDirection: "row",
     alignItems: "center",
@@ -322,7 +378,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.lavender,
+    backgroundColor: colors.background,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,11 +1,13 @@
 // Weekly review: asks the LLM to adjust one goal's plan given what got in the way this
 // week and which days the step was actually checked off. Uses the same OpenRouter call
 // as generatePlan (askModel), so the same API key and error messages apply.
+import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { Completion } from "../data/completionStore";
 import { newStepId, type Plan } from "../data/planStore";
-import { addDays, parseISODate, startOfDay, toISODate } from "./dates";
+import { parseISODate, startOfDay, toISODate } from "./dates";
 import { askModel, StepSchema } from "./generatePlan";
+import { pastWeek } from "./progress";
 
 export type ReviewInput = { reasons: string[]; notes: string };
 
@@ -16,13 +18,18 @@ export type Revision = {
 };
 
 const SYSTEM = `You are Trunkate, a friendly coach reviewing someone's week on one goal.
-You get their plan (steps with due dates), the days they checked off this past week, and what got in the way.
+You get their plan (steps with due dates), each of the last 7 days, ending today ("done", "short" = a 5-minute
+version, "moved" = pushed to the next day, "missed"), and how they said the week went.
 Suggest a realistic adjustment so they can keep going:
 - Keep steps that are already past due exactly as they are.
 - Adjust upcoming steps: spread out work that slipped, make steps smaller if they're struggling,
   or keep the plan if they're on track. Don't move the last step past the deadline.
-- Each step's work must still fit their commitment. Titles are 2-4 words; details one sentence under 15 words.
-- The summary is 1-2 warm sentences, under 35 words, naming the concrete change (or saying they're on track).
+- Each step's work must still fit their commitment. Titles are the action itself in 2-6 words
+  (never a time range); details are one sentence under 20 words.
+- If the week went well, celebrate it and keep or gently stretch the plan.
+- The summary is 1-2 warm sentences, under 40 words. It must mention what they picked about
+  their week and their actual days (e.g. "You picked Busy and got 3 of 7 days in…"), then name
+  the concrete change or say they're on track.
 
 Reply with only a JSON object, no other text, in exactly this shape:
 {"summary": "…", "steps": [{"title": "…", "detail": "…", "dueDate": "YYYY-MM-DD"}]}`;
@@ -32,22 +39,16 @@ const RevisionSchema = z.object({
   steps: z.array(StepSchema).min(1),
 });
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 export async function revisePlan(
   plan: Plan,
   completions: Completion[],
   review: ReviewInput,
 ): Promise<Revision> {
-  // The last 7 days, oldest first, marked done or missed for this goal.
+  // The last 7 days, oldest first, with how each went for this goal.
   const today = startOfDay(new Date());
-  const done = new Set(
-    completions.filter((c) => c.goalId === plan.id).map((c) => c.date),
-  );
-  const week = [7, 6, 5, 4, 3, 2, 1].map((n) => {
-    const d = addDays(today, -n);
-    return `${DAY_NAMES[d.getDay()]} ${toISODate(d)}: ${done.has(toISODate(d)) ? "done" : "missed"}`;
-  });
+  const week = pastWeek(plan, completions)
+    .filter((d) => d.active)
+    .map((d) => `${d.label} ${d.iso}: ${d.kind ?? "missed"}`);
 
   const reply = await askModel(
     SYSTEM,
@@ -55,14 +56,14 @@ export async function revisePlan(
       `Goal: ${plan.goal}`,
       `Commitment: ${plan.commitment}`,
       `Today: ${toISODate(today)}`,
-      `Deadline: ${toISODate(plan.deadline)}`,
+      `Deadline: ${plan.deadline ? toISODate(plan.deadline) : "none (ongoing habit)"}`,
       `Current plan:`,
       ...plan.steps.map(
         (s, i) => `${i + 1}. ${s.title} (due ${s.dueDate}): ${s.detail}`,
       ),
-      `This past week:`,
+      `The last 7 days (today last; it may not be finished yet):`,
       ...week,
-      `What got in the way: ${review.reasons.join(", ") || "nothing picked"}`,
+      `How the week went (their picks): ${review.reasons.join(", ") || "nothing picked"}`,
       `Notes: ${review.notes.trim() || "none"}`,
     ].join("\n"),
   );
@@ -72,12 +73,12 @@ export async function revisePlan(
 
   // Steps keep their ids by position so the review can mark what changed; extra steps
   // get new ids. Due dates past the deadline are pulled back to it.
-  const deadline = toISODate(plan.deadline);
+  const end = plan.deadline;
   const steps = parsed.data.steps.map((s, i) => ({
     ...s,
     dueDate:
-      (parseISODate(s.dueDate) ?? plan.deadline) > plan.deadline
-        ? deadline
+      end && (parseISODate(s.dueDate) ?? end) > end
+        ? toISODate(end)
         : s.dueDate,
     id: plan.steps[i]?.id ?? newStepId(),
   }));
@@ -104,9 +105,26 @@ export type GoalRevision = {
   revision?: Revision;
   error?: string;
   applied?: boolean;
+  kept?: boolean; // "Keep my plan" was chosen
 };
 
 export const reviewSession: {
   input: ReviewInput;
   results: GoalRevision[];
 } = { input: { reasons: [], notes: "" }, results: [] };
+
+// After a review that changed plans, Today shows what changed until it's dismissed.
+let notice: string | null = null;
+const noticeListeners = new Set<() => void>();
+export function setPlanNotice(message: string | null) {
+  notice = message;
+  noticeListeners.forEach((l) => l());
+}
+export const usePlanNotice = () =>
+  useSyncExternalStore(
+    (l) => {
+      noticeListeners.add(l);
+      return () => noticeListeners.delete(l);
+    },
+    () => notice,
+  );
