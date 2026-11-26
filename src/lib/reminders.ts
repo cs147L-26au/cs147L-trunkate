@@ -145,3 +145,33 @@ export function snoozeReminder(content: Notifications.NotificationContent) {
     },
   });
 }
+
+// A one-off nudge about a specific step. Tapping it opens the check-in for that goal.
+function stepContent(goalId: string, goal: string, stepTitle: string) {
+  return {
+    title: "Time for today’s step",
+    body: `${stepTitle} · ${goal}`,
+    data: { goalId },
+    categoryIdentifier: CATEGORY_ID,
+  };
+}
+
+// "Test reminder" on the Reminders screen: the same notification, sent right now.
+export function sendTestReminder(goalId: string, goal: string, stepTitle: string) {
+  return Notifications.scheduleNotificationAsync({
+    content: stepContent(goalId, goal, stepTitle),
+    trigger: null, // deliver immediately
+  });
+}
+
+// "Remind me later" on the check-in: one nudge about the step an hour from now.
+export function remindLater(goalId: string, goal: string, stepTitle: string) {
+  return Notifications.scheduleNotificationAsync({
+    content: stepContent(goalId, goal, stepTitle),
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 60 * 60,
+      channelId: CHANNEL_ID,
+    },
+  });
+}

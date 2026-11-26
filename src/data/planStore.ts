@@ -225,6 +225,10 @@ export function currentStep(plan: Plan, today = new Date()) {
   );
 }
 
+// The step a reminder or check-in is about: today's step, or the plan's last step once
+// every due date has passed (so reminders and the check-in still work for that goal).
+export const checkInStep = (plan: Plan) => currentStep(plan) ?? plan.steps.at(-1);
+
 // "30 min/day" -> "30 min" for the Today card.
 export const commitmentLabel = (plan: Plan) =>
   plan.commitment.replace(/\/day$/, "");

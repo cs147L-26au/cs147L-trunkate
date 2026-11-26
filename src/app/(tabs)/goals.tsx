@@ -20,7 +20,7 @@ import {
   planLength,
   toISODate,
 } from "../../lib/dates";
-import { doneHistory, journey } from "../../lib/progress";
+import { doneHistory, goalProgress } from "../../lib/progress";
 import { colors, radius, weight } from "../../theme";
 
 const openPlan = (goalId: string) =>
@@ -66,7 +66,7 @@ export default function GoalsScreen() {
                       ? `${planLength(plan.createdAt, plan.deadline)} · ends ${formatShortDate(plan.deadline)}`
                       : `Ongoing · ${plan.commitment}`
                   }
-                  stepsDone={journey(plan, completions).stepsDone}
+                  {...goalProgress(plan, completions)}
                   stepsTotal={plan.steps.length}
                   onPress={() => openPlan(plan.id)}
                 />
