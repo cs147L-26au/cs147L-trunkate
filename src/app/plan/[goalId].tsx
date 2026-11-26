@@ -28,6 +28,7 @@ import TrunkSays from "../../components/TrunkSays";
 import NextStepCard from "../../components/upcoming/NextStepCard";
 import {
   commitmentLabel,
+  currentStep,
   getPlan,
   newStepId,
   savePlan,
@@ -39,8 +40,16 @@ import {
   useReminders,
 } from "../../data/planStore";
 import { refinePlan } from "../../lib/generatePlan";
+import { checkInsByStep } from "../../lib/progress";
 import { describeReminders } from "../../lib/reminders";
-import { formatShortDate, parseISODate, planLength } from "../../lib/dates";
+import {
+  formatShortDate,
+  parseISODate,
+  planLength,
+  startOfDay,
+  toISODate,
+} from "../../lib/dates";
+import { isDone, useCompletions } from "../../data/completionStore";
 import { showToast } from "../../lib/toast";
 import { colors, radius, weight } from "../../theme";
 
@@ -71,6 +80,26 @@ export default function PlanGoal() {
   const reminders = useReminders(goalId);
   // A new goal that hasn't been saved yet sets up reminders after "Save plan" instead.
   const isDraft = plan?.saved === false;
+  // Today's step, if it's been checked off today (fully or the 5-minute version).
+  // Steps whose due date has passed are shown as completed too (see the step list).
+  const completions = useCompletions();
+  const current = plan ? currentStep(plan) : undefined;
+  const todayStepId =
+    plan && current && isDone(completions, plan.id, toISODate(new Date()))
+      ? current.id
+      : undefined;
+  // True for the step being worked on that's still on after today: due after today,
+  // or the last step of an ongoing goal, which keeps going once its date passes.
+  const carriesOn = (stepId: string, due: Date | null) =>
+    stepId === current?.id &&
+    (!due || due > startOfDay(new Date()) || !plan?.deadline);
+  // Check-ins made while each step was the one to do.
+  const stepCheckIns = plan ? checkInsByStep(plan, completions) : new Map<string, number>();
+  const checkInLabel = (stepId: string, started: boolean) => {
+    const n = stepCheckIns.get(stepId) ?? 0;
+    if (n > 0) return `Checked in ${n} time${n === 1 ? "" : "s"}`;
+    return started ? "No check-ins yet" : undefined; // nothing for steps not started yet
+  };
   // Feedback for the LLM, its reply to the last round, and whether it's working.
   const [feedback, setFeedback] = useState("");
   const [reply, setReply] = useState<string | null>(null);
@@ -252,6 +281,23 @@ export default function PlanGoal() {
               title={s.title}
               detail={s.detail}
               weeks={stepWeeks(plan, i)}
+              checkIns={checkInLabel(
+                s.id,
+                // Started: its date has come, or it's the step being worked on now.
+                s.id === current?.id || (!!due && due < startOfDay(new Date())),
+              )}
+              // Done today but due later: it's back on tomorrow, so it stays readable
+              // (green check and "Done today", not crossed out). Due today or earlier:
+              // finished, so crossed out.
+              // (An ongoing goal's last step also carries on after its date.)
+              crossedOut={!(s.id === todayStepId && carriesOn(s.id, due))}
+              completedNote={
+                s.id === todayStepId
+                  ? "Done today"
+                  : due && due < startOfDay(new Date()) && !carriesOn(s.id, due)
+                    ? "Completed"
+                    : undefined
+              }
               due={
                 due
                   ? `Due ${formatShortDate(due)} · ${perSession} a session`

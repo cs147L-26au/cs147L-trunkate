@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
-import { Pencil } from "../Icons";
+import { Check, Pencil } from "../Icons";
 
 type Props = {
   number: number;
@@ -9,6 +9,13 @@ type Props = {
   detail: string;
   due?: string;
   weeks?: string; // "Weeks 2–4", shown small above the title
+  // Set when the step is complete (e.g. "Done today", "Completed"): the step is crossed
+  // out, its number becomes a green check, and this note shows in green.
+  completedNote?: string;
+  checkIns?: string; // e.g. "Checked in 3 times", shown under the detail
+  // false keeps the title readable while still showing the green check and note, for a
+  // step done today that carries on tomorrow. Defaults to true when completedNote is set.
+  crossedOut?: boolean;
   onEdit?: () => void;
 };
 
@@ -18,18 +25,29 @@ export default function NextStepCard({
   detail,
   due,
   weeks,
+  completedNote,
+  checkIns,
+  crossedOut,
   onEdit,
 }: Props) {
+  const complete = !!completedNote;
+  const crossed = complete && crossedOut !== false;
   return (
     <Card style={styles.card}>
-      <View style={styles.number}>
-        <Text style={styles.numberText}>{number}</Text>
+      <View style={[styles.number, complete && styles.numberDone]}>
+        {complete ? (
+          <Check size={14} />
+        ) : (
+          <Text style={styles.numberText}>{number}</Text>
+        )}
       </View>
 
       <View style={styles.text}>
         {weeks ? <Text style={styles.weeks}>{weeks}</Text> : null}
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.detail}>{detail}</Text>
+        <Text style={[styles.title, crossed && styles.crossed]}>{title}</Text>
+        <Text style={[styles.detail, crossed && styles.crossed]}>{detail}</Text>
+        {complete ? <Text style={styles.doneNote}>{completedNote}</Text> : null}
+        {checkIns ? <Text style={styles.checkIns}>{checkIns}</Text> : null}
         {due ? <Text style={styles.due}>{due}</Text> : null}
       </View>
 
@@ -61,6 +79,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  numberDone: { backgroundColor: colors.green },
+  crossed: { color: colors.muted, textDecorationLine: "line-through" },
+  checkIns: { fontSize: 14, fontWeight: weight.medium, color: colors.muted },
+  doneNote: { fontSize: 14, fontWeight: weight.medium, color: colors.green },
   numberText: {
     fontSize: 16,
     fontWeight: weight.semibold,

@@ -9,7 +9,7 @@ import SignIn from "../components/SignIn";
 import Toast from "../components/Toast";
 import Walkthrough from "../components/Walkthrough";
 import { useSettings } from "../data/settingsStore";
-import { getPlan } from "../data/planStore";
+import { checkInStep, getPlan } from "../data/planStore";
 import { SNOOZE_ACTION, snoozeReminder } from "../lib/reminders";
 import { restoreSession, useSunetId, useWalkthrough } from "../lib/session";
 import { colors } from "../theme";
@@ -28,7 +28,7 @@ export default function RootLayout() {
   const walkthrough = useWalkthrough();
   const inApp = ready && !!sunetId && !!name && !walkthrough;
 
-  // Tapping a reminder opens that goal's plan; "Remind me in 1 hour" snoozes it instead.
+  // Tapping a reminder opens that goal's check-in; "Remind me in 1 hour" snoozes it instead.
   // Also covers a tap that launched the app, once the app is ready to navigate.
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
@@ -40,8 +40,14 @@ export default function RootLayout() {
       return;
     }
     const goalId = notification.request.content.data?.goalId;
-    if (typeof goalId === "string" && getPlan(goalId))
-      router.push({ pathname: "/plan/[goalId]", params: { goalId } });
+    const plan = typeof goalId === "string" ? getPlan(goalId) : undefined;
+    if (!plan) return;
+    // Ask how today's step went; a goal with no steps at all opens its plan instead.
+    router.push(
+      checkInStep(plan)
+        ? { pathname: "/check-in/[goalId]", params: { goalId: plan.id } }
+        : { pathname: "/plan/[goalId]", params: { goalId: plan.id } },
+    );
   }, [inApp, response]);
 
   useEffect(() => {
@@ -70,6 +76,10 @@ export default function RootLayout() {
         >
           <Stack.Screen
             name="review/done"
+            options={{ gestureEnabled: false }}
+          />
+          <Stack.Screen
+            name="check-in/done"
             options={{ gestureEnabled: false }}
           />
         </Stack>

@@ -25,7 +25,7 @@ import TimePickerModal, {
   formatTime,
   type TimeOfDay,
 } from "../../components/TimePickerModal";
-import { getReminders } from "../../data/planStore";
+import { checkInStep, getPlan, getReminders } from "../../data/planStore";
 import {
   clearGoalReminders,
   goalTitle as titleFor,
@@ -34,6 +34,7 @@ import {
 import {
   DAY_NAMES,
   ensurePermission,
+  sendTestReminder,
   WEEKDAYS,
   type DayKey,
 } from "../../lib/reminders";
@@ -71,6 +72,20 @@ export default function RemindersScreen() {
 
   // When editing, go back to the plan; after creating a goal, go home.
   const finish = () => (editing ? router.back() : router.dismissAll());
+
+  // Sends the reminder for this goal's next step right now, to see how it looks.
+  // Tapping it opens the check-in.
+  const plan = getPlan(goalId);
+  const nextStep = plan ? checkInStep(plan) : undefined;
+  const test = async () => {
+    if (!plan || !nextStep) return;
+    if (!(await ensurePermission())) {
+      setDenied(true);
+      return;
+    }
+    await sendTestReminder(plan.id, plan.goal, nextStep.title);
+    showToast("Test reminder sent. Tap it to check in.");
+  };
 
   const turnOff = async () => {
     await clearGoalReminders(goalId);
@@ -175,6 +190,17 @@ export default function RemindersScreen() {
           disabled={days.length === 0 || busy}
           onPress={turnOn}
         />
+        {nextStep && (
+          <Pressable
+            onPress={test}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityHint="Sends a reminder for this goal's next step right now"
+            style={styles.skip}
+          >
+            <Text style={styles.testText}>Test reminder</Text>
+          </Pressable>
+        )}
         <Pressable
           onPress={existing ? turnOff : finish}
           hitSlop={8}
@@ -239,4 +265,5 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: 20, paddingTop: 12, gap: 14 },
   skip: { alignSelf: "center" },
   skipText: { fontSize: 16, fontWeight: weight.semibold, color: colors.muted },
+  testText: { fontSize: 16, fontWeight: weight.semibold, color: colors.primary },
 });

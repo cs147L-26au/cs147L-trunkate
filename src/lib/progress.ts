@@ -125,12 +125,13 @@ export function journey(plan: Plan, completions: Completion[]) {
   // Time you'd have put in by `date`, counting from the day the plan was made.
   const targetBy = (date: Date) =>
     Math.max(0, daysBetween(plan.createdAt, date) + 1) * perDay;
-  // Start at 0, then one milestone per step. Never decreasing, so steps with
-  // out-of-order dates still make a sensible track.
+  // Start at 0, then one milestone per step. Each is at least one session more than
+  // the one before, so steps with out-of-order dates, or dates on or before the day
+  // the goal was made, still make a rising track instead of repeating a value.
   const values = [0];
   for (const step of plan.steps) {
     const due = parseISODate(step.dueDate) ?? plan.deadline ?? new Date();
-    values.push(Math.max(values[values.length - 1], targetBy(due)));
+    values.push(Math.max(values[values.length - 1] + perDay, targetBy(due)));
   }
   let currentIndex = 0;
   values.forEach((v, i) => {
@@ -193,4 +194,66 @@ export function pastWeek(plan: Plan, completions: Completion[]) {
       kind,
     };
   });
+}
+
+// How many days you checked in (fully or the 5-minute version) while each step was the
+// one to do. A check-in counts toward the first step due on or after its date, the same
+// step Today showed that day. After the last due date, an ongoing goal keeps counting
+// toward its last step. Returns step id -> count; steps with none are left out.
+export function checkInsByStep(plan: Plan, completions: Completion[]) {
+  const steps = plan.steps
+    .filter((s) => parseISODate(s.dueDate))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const counts = new Map<string, number>();
+  for (const c of completions) {
+    if (c.goalId !== plan.id || !finished(c.kind)) continue;
+    const step =
+      steps.find((s) => s.dueDate >= c.date) ??
+      (plan.deadline ? undefined : steps.at(-1));
+    if (step) counts.set(step.id, (counts.get(step.id) ?? 0) + 1);
+  }
+  return counts;
+}
+
+// Overall progress for the Goals tab. Every step is an equal share of the goal, split
+// evenly across the days the step runs. A day fills its part once it has passed, whether
+// or not you checked in, and today fills its part as soon as you check in. So a 7-day
+// step is complete when its last day passes, or on its last day once you check in.
+// An ongoing goal's last step only fills from check-ins, since it keeps going.
+// Returns the percent (0-100) and how many steps are fully complete.
+export function goalProgress(plan: Plan, completions: Completion[], today = new Date()) {
+  const t = startOfDay(today);
+  const steps = plan.steps
+    .map((s) => ({ step: s, due: parseISODate(s.dueDate) }))
+    .filter((x): x is { step: Plan["steps"][number]; due: Date } => x.due != null)
+    .sort((a, b) => a.due.getTime() - b.due.getTime());
+  if (plan.steps.length === 0) return { percent: 0, stepsDone: 0 };
+
+  const counts = checkInsByStep(plan, completions);
+  const checkedInToday = completions.some(
+    (c) => c.goalId === plan.id && c.date === toISODate(t) && finished(c.kind),
+  );
+  let filled = 0;
+  let stepsDone = 0;
+  steps.forEach(({ step, due }, i) => {
+    // The step runs from the day after the previous step is due (or the day the goal
+    // was made) through its own due date.
+    const start = i === 0 ? startOfDay(plan.createdAt) : addDays(steps[i - 1].due, 1);
+    const days = Math.max(1, daysBetween(start, due) + 1);
+    let fraction: number;
+    if (!plan.deadline && i === steps.length - 1) {
+      fraction = Math.min(1, (counts.get(step.id) ?? 0) / days);
+    } else {
+      // Days of the step before today, plus today if it's in the step and checked in.
+      const passed = Math.min(days, Math.max(0, daysBetween(start, t)));
+      const todayInStep = start <= t && t <= due;
+      fraction = Math.min(1, (passed + (todayInStep && checkedInToday ? 1 : 0)) / days);
+    }
+    filled += fraction;
+    if (fraction >= 1) stepsDone++;
+  });
+  return {
+    percent: Math.round((filled / plan.steps.length) * 100),
+    stepsDone,
+  };
 }
