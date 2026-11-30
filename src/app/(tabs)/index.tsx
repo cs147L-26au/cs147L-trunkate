@@ -31,6 +31,15 @@ import { setPlanNotice, usePlanNotice } from "../../lib/revisePlan";
 import { showToast } from "../../lib/toast";
 import { colors, radius, weight } from "../../theme";
 
+function timeOfDayHello() {
+  const hour = new Date().getHours();
+  return hour < 12
+    ? "Good morning"
+    : hour < 18
+      ? "Good afternoon"
+      : "Good evening";
+}
+
 // What Trunk says at the top, based on how the day is going.
 function trunkMessage(
   name: string,
@@ -38,9 +47,7 @@ function trunkMessage(
   done: number,
   settled: number,
 ) {
-  const hour = new Date().getHours();
-  const hello =
-    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const hello = timeOfDayHello();
   if (total === 0)
     return `${hello}! Nothing left for today. Want to start a new goal?`;
   if (settled === total)
@@ -110,11 +117,23 @@ export default function TodayScreen() {
   const reviewedThisWeek = !!lastReviewed && lastReviewed >= monday;
   const endOfWeek = [0, 5, 6].includes(now.getDay());
 
-  const reviewCard = plans.length > 0 && !reviewedThisWeek && endOfWeek && (
+  const showReviewCard = plans.length > 0 && !reviewedThisWeek && endOfWeek;
+  // With streaks hidden, nothing sits between Trunk's daily note and the review card,
+  // so two bubbles in a row read oddly. Trunk greets you in the review card instead.
+  const reviewGreets = showReviewCard && !showStreaks && !notice;
+  const reviewMessage =
+    "It’s the end of the week. Want to look back together and tune your plan?";
+
+  const reviewCard = showReviewCard && (
     <TrunkSays
-      message="It’s the end of the week. Want to look back together and tune your plan?"
+      message={
+        reviewGreets
+          ? `${timeOfDayHello()}, ${displayName}! ${reviewMessage}`
+          : reviewMessage
+      }
       tone="white"
-      size={48}
+      size={reviewGreets ? 56 : 48}
+      cheerKey={reviewGreets ? cheers : undefined}
     >
       <PrimaryButton
         title="Start weekly review"
@@ -177,7 +196,7 @@ export default function TodayScreen() {
               onPress={() => router.push("/goal/new")}
             />
           </TrunkSays>
-        ) : (
+        ) : reviewGreets ? null : (
           <TrunkSays
             message={trunkMessage(displayName, checklist.length, done, settled)}
             tone={
