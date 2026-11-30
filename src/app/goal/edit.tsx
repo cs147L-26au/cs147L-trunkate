@@ -1,5 +1,6 @@
 // "Edit goal": change the goal's name, deadline (or no end date) and time per day.
-// When the deadline or time changes, the AI can rework the steps to fit (on by default).
+// Changing the time per day always has the AI rework the steps to fit. Changing only
+// the deadline offers a "Rework my steps to fit" switch (on by default).
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
@@ -42,10 +43,11 @@ export default function EditGoal() {
   if (!plan) return null;
   const missing = missingFields(values);
   const deadline = values.ongoing ? null : values.deadline;
-  const scheduleChanged =
+  const deadlineChanged =
     (deadline ? toISODate(deadline) : "") !==
-      (plan.deadline ? toISODate(plan.deadline) : "") ||
-    values.commitment !== plan.commitment;
+    (plan.deadline ? toISODate(plan.deadline) : "");
+  const timeChanged = values.commitment !== plan.commitment;
+  const rework = timeChanged || (deadlineChanged && replan);
 
   const save = async () => {
     if (missing || !values.commitment) return;
@@ -54,7 +56,7 @@ export default function EditGoal() {
       deadline,
       commitment: values.commitment,
     };
-    if (scheduleChanged && replan) {
+    if (rework) {
       setWorking(true);
       setError(null);
       try {
@@ -94,7 +96,7 @@ export default function EditGoal() {
       >
         <GoalFields value={values} onChange={setValues} />
 
-        {scheduleChanged && (
+        {deadlineChanged && !timeChanged && (
           <Pressable
             style={styles.replan}
             onPress={() => setReplan((r) => !r)}
@@ -104,7 +106,7 @@ export default function EditGoal() {
             <View style={{ flex: 1 }}>
               <Text style={styles.replanTitle}>Rework my steps to fit</Text>
               <Text style={formStyles.hint}>
-                Trunk will adjust the steps for the new date and time.
+                Trunk will adjust the steps for the new date.
               </Text>
             </View>
             <Switch

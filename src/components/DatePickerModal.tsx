@@ -47,6 +47,9 @@ export default function DatePickerModal({
     ),
   ];
   while (cells.length % 7) cells.push(null);
+  const weeks = Array.from({ length: cells.length / 7 }, (_, w) =>
+    cells.slice(w * 7, w * 7 + 7),
+  );
 
   const canGoBack =
     month.getFullYear() > today.getFullYear() ||
@@ -96,47 +99,52 @@ export default function DatePickerModal({
           </Pressable>
         </View>
 
-        <View style={styles.grid}>
+        {/* One row per week, each with seven equal cells, so a week never wraps. */}
+        <View style={styles.row}>
           {WEEKDAYS.map((d, i) => (
             <Text key={i} style={[styles.cell, styles.weekday]}>
               {d}
             </Text>
           ))}
-          {cells.map((date, i) => {
-            if (!date) return <View key={i} style={styles.cell} />;
-            const past = date < today;
-            const selected = value != null && sameDay(date, value);
-            const isToday = sameDay(date, today);
-            return (
-              <Pressable
-                key={i}
-                disabled={past}
-                onPress={() => onSelect(date)}
-                style={styles.cell}
-                accessibilityLabel={date.toDateString()}
-                accessibilityState={{ selected, disabled: past }}
-              >
-                <View
-                  style={[
-                    styles.day,
-                    isToday && styles.today,
-                    selected && styles.selected,
-                  ]}
+        </View>
+        {weeks.map((week, w) => (
+          <View key={w} style={styles.row}>
+            {week.map((date, i) => {
+              if (!date) return <View key={i} style={styles.cell} />;
+              const past = date < today;
+              const selected = value != null && sameDay(date, value);
+              const isToday = sameDay(date, today);
+              return (
+                <Pressable
+                  key={i}
+                  disabled={past}
+                  onPress={() => onSelect(date)}
+                  style={styles.cell}
+                  accessibilityLabel={date.toDateString()}
+                  accessibilityState={{ selected, disabled: past }}
                 >
-                  <Text
+                  <View
                     style={[
-                      styles.dayText,
-                      past && styles.past,
-                      selected && styles.selectedText,
+                      styles.day,
+                      isToday && styles.today,
+                      selected && styles.selected,
                     ]}
                   >
-                    {date.getDate()}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+                    <Text
+                      style={[
+                        styles.dayText,
+                        past && styles.past,
+                        selected && styles.selectedText,
+                      ]}
+                    >
+                      {date.getDate()}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
       </View>
     </Modal>
   );
@@ -164,9 +172,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   monthLabel: { fontSize: 18, fontWeight: weight.bold, color: colors.heading },
-  grid: { flexDirection: "row", flexWrap: "wrap" },
+  row: { flexDirection: "row" },
   cell: {
-    width: `${100 / 7}%`,
+    flex: 1,
     height: 44,
     alignItems: "center",
     justifyContent: "center",
