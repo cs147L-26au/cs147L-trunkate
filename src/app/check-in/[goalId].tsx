@@ -11,9 +11,11 @@ import {
   Dimensions,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import {
   GestureDetector,
@@ -49,6 +51,9 @@ export default function CheckIn() {
   const step = plan ? checkInStep(plan) : undefined;
   const completions = useCompletions();
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Smaller elephant on short phones (iPhone SE, mini), so the page usually fits.
+  const { height } = useWindowDimensions();
+  const mascotSize = height < 750 ? 100 : 150;
 
   if (!plan || !step) {
     return (
@@ -100,8 +105,13 @@ export default function CheckIn() {
     <View style={styles.screen}>
       <ScreenHeader title="Check in" />
 
-      <View style={styles.center}>
-        <Mascot size={150} />
+      {/* Centered when it fits; scrolls above the fixed buttons when the step is long. */}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <Mascot size={mascotSize} />
         <Text style={styles.question}>Did you finish today’s step?</Text>
         <View style={styles.step}>
           <Text style={styles.stepTitle}>{step.title}</Text>
@@ -115,7 +125,7 @@ export default function CheckIn() {
         ) : already === "moved" ? (
           <Text style={styles.already}>You moved this to tomorrow.</Text>
         ) : null}
-      </View>
+      </ScrollView>
 
       <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <PrimaryButton title="Yes, done!" onPress={() => finish("done")} />
@@ -272,6 +282,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
+    gap: 18,
+  },
+  scroll: { flex: 1 },
+  content: {
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 16,
     gap: 18,
   },
   question: {
