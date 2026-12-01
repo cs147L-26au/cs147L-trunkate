@@ -6,7 +6,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
-import { setCheckIn, useCompletions } from "../../data/completionStore";
+import { undoCheckOff } from "../../data/checkOff";
+import { useCompletions } from "../../data/completionStore";
 import { useSettings } from "../../data/settingsStore";
 import { goHome } from "../../lib/navigation";
 import { SHORT_VERSION_MINUTES, streak } from "../../lib/progress";
@@ -26,8 +27,9 @@ export default function CheckInDone() {
     return () => clearTimeout(t);
   }, []);
 
+  // Undoes the check-in, and reopens the step if it was a full check-off.
   const undo = () => {
-    setCheckIn(goalId, null);
+    undoCheckOff(goalId);
     router.replace({ pathname: "/check-in/[goalId]", params: { goalId } });
   };
 

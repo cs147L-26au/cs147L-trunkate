@@ -20,7 +20,12 @@ import GoalFields, {
 import { BouncingDots } from "../../components/LoadingScreen";
 import PrimaryButton from "../../components/PrimaryButton";
 import ScreenHeader from "../../components/ScreenHeader";
-import { newStepId, updateGoal, usePlan } from "../../data/planStore";
+import {
+  keepCompleted,
+  newStepId,
+  updateGoal,
+  usePlan,
+} from "../../data/planStore";
 import { toISODate } from "../../lib/dates";
 import { refinePlan } from "../../lib/generatePlan";
 import { showToast } from "../../lib/toast";
@@ -68,10 +73,13 @@ export default function EditGoal() {
         updateGoal(goalId, {
           ...changes,
           warning: result.warning,
-          steps: result.steps.map((s, i) => ({
-            ...s,
-            id: plan.steps[i]?.id ?? newStepId(),
-          })),
+          steps: keepCompleted(
+            plan.steps,
+            result.steps.map((s, i) => ({
+              ...s,
+              id: plan.steps[i]?.id ?? newStepId(),
+            })),
+          ),
         });
         showToast("Goal updated and steps reworked");
       } catch (e) {

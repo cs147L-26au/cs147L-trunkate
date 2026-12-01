@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from "react";
 import {
   addDays,
+  formatShortDate,
   parseISODate,
   startOfDay,
   toISODate,
@@ -21,12 +22,16 @@ export type Reminders = {
   notificationIds: string[];
 };
 
+// A step is complete only once the person marks it complete (`completedOn`, YYYY-MM-DD).
+// Past its due date without that, it's overdue, and it can still be completed late.
+export type Step = PlanStep & { id: string; completedOn?: string };
+
 export type Plan = {
   id: string;
   goal: string;
   deadline: Date | null; // null = ongoing goal (a habit with no end date)
   commitment: string; // time per day: "15 min/day", "1hr+/day", ...
-  steps: (PlanStep & { id: string })[];
+  steps: Step[];
   saved: boolean;
   createdAt: Date; // when the goal was made; journey targets count from this day
   warning?: string; // AI note that the time per day looks too tight (not stored)
@@ -211,22 +216,57 @@ export function useSavedPlans(): Plan[] {
   );
 }
 
-// The step to work on today: the first one that isn't past its due date.
-// Returns undefined once every step's date has passed (or none have dates).
-export function currentStep(plan: Plan, today = new Date()) {
-  const t = startOfDay(today);
+// Marks a step complete today, or not complete again (e.g. Undo).
+export function setStepCompleted(planId: string, stepId: string, done: boolean) {
+  const plan = plans.get(planId);
+  if (!plan) return;
+  updateSteps(
+    planId,
+    plan.steps.map((s) =>
+      s.id === stepId
+        ? { ...s, completedOn: done ? toISODate(new Date()) : undefined }
+        : s,
+    ),
+  );
+}
+
+// True if the step's due date has passed and it hasn't been marked complete.
+export function isOverdue(step: Step, today = new Date()) {
+  const due = parseISODate(step.dueDate);
+  return !step.completedOn && due != null && due < startOfDay(today);
+}
+
+// "Overdue · was due 2 Dec"
+export function overdueLabel(step: Step) {
+  const due = parseISODate(step.dueDate);
+  return due ? `Overdue · was due ${formatShortDate(due)}` : "Overdue";
+}
+
+// Carries completion over to rewritten steps (from the LLM or the weekly review). Steps
+// keep their ids by position, so a step only stays complete if it's still the same step.
+export function keepCompleted(before: Step[], after: Step[]): Step[] {
+  const old = new Map(before.map((s) => [s.id, s]));
+  return after.map((s) => {
+    const prev = old.get(s.id);
+    return prev?.completedOn && prev.title === s.title
+      ? { ...s, completedOn: prev.completedOn }
+      : s;
+  });
+}
+
+// The step to work on today: the first one not marked complete, even if it's overdue,
+// so a missed step stays on Today until it's caught up.
+// Once every step is complete, an ongoing habit keeps its last step on Today; a goal
+// with a deadline has nothing left (undefined).
+export function currentStep(plan: Plan) {
   return (
-    plan.steps.find((s) => {
-      const due = parseISODate(s.dueDate);
-      return due != null && due >= t;
-    }) ??
-    // An ongoing habit keeps its last step on Today after the milestones pass.
+    plan.steps.find((s) => !s.completedOn) ??
     (plan.deadline ? undefined : plan.steps.at(-1))
   );
 }
 
 // The step a reminder or check-in is about: today's step, or the plan's last step once
-// every due date has passed (so reminders and the check-in still work for that goal).
+// every step is complete (so reminders and the check-in still work for that goal).
 export const checkInStep = (plan: Plan) => currentStep(plan) ?? plan.steps.at(-1);
 
 // "30 min/day" -> "30 min" for the Today card.

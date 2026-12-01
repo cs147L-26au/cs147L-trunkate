@@ -8,7 +8,6 @@ type Props = {
   due: string;
   stepsDone: number;
   stepsTotal: number;
-  percent?: number; // overrides stepsDone / stepsTotal, e.g. to count part-done steps
   onPress?: () => void;
 };
 
@@ -17,12 +16,10 @@ export default function GoalCard({
   due,
   stepsDone,
   stepsTotal,
-  percent: percentProp,
   onPress,
 }: Props) {
   const percent =
-    percentProp ??
-    (stepsTotal > 0 ? Math.round((stepsDone / stepsTotal) * 100) : 0);
+    stepsTotal > 0 ? Math.round((stepsDone / stepsTotal) * 100) : 0;
 
   return (
     <Pressable

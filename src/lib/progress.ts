@@ -165,8 +165,12 @@ export function doneHistory(plans: Plan[], completions: Completion[]) {
   for (const c of sorted) {
     const plan = byId.get(c.goalId);
     if (!plan) continue;
+    // The step completed that day if there is one (a full check-off completes it, even
+    // a late one); otherwise the step that was due next.
     const step =
-      plan.steps.find((s) => s.dueDate >= c.date) ?? plan.steps.at(-1);
+      plan.steps.find((s) => s.completedOn === c.date) ??
+      plan.steps.find((s) => s.dueDate >= c.date) ??
+      plan.steps.at(-1);
     days.set(c.date, [
       ...(days.get(c.date) ?? []),
       { plan, step, kind: c.kind },
@@ -215,45 +219,10 @@ export function checkInsByStep(plan: Plan, completions: Completion[]) {
   return counts;
 }
 
-// Overall progress for the Goals tab. Every step is an equal share of the goal, split
-// evenly across the days the step runs. A day fills its part once it has passed, whether
-// or not you checked in, and today fills its part as soon as you check in. So a 7-day
-// step is complete when its last day passes, or on its last day once you check in.
-// An ongoing goal's last step only fills from check-ins, since it keeps going.
-// Returns the percent (0-100) and how many steps are fully complete.
-export function goalProgress(plan: Plan, completions: Completion[], today = new Date()) {
-  const t = startOfDay(today);
-  const steps = plan.steps
-    .map((s) => ({ step: s, due: parseISODate(s.dueDate) }))
-    .filter((x): x is { step: Plan["steps"][number]; due: Date } => x.due != null)
-    .sort((a, b) => a.due.getTime() - b.due.getTime());
-  if (plan.steps.length === 0) return { percent: 0, stepsDone: 0 };
-
-  const counts = checkInsByStep(plan, completions);
-  const checkedInToday = completions.some(
-    (c) => c.goalId === plan.id && c.date === toISODate(t) && finished(c.kind),
-  );
-  let filled = 0;
-  let stepsDone = 0;
-  steps.forEach(({ step, due }, i) => {
-    // The step runs from the day after the previous step is due (or the day the goal
-    // was made) through its own due date.
-    const start = i === 0 ? startOfDay(plan.createdAt) : addDays(steps[i - 1].due, 1);
-    const days = Math.max(1, daysBetween(start, due) + 1);
-    let fraction: number;
-    if (!plan.deadline && i === steps.length - 1) {
-      fraction = Math.min(1, (counts.get(step.id) ?? 0) / days);
-    } else {
-      // Days of the step before today, plus today if it's in the step and checked in.
-      const passed = Math.min(days, Math.max(0, daysBetween(start, t)));
-      const todayInStep = start <= t && t <= due;
-      fraction = Math.min(1, (passed + (todayInStep && checkedInToday ? 1 : 0)) / days);
-    }
-    filled += fraction;
-    if (fraction >= 1) stepsDone++;
-  });
-  return {
-    percent: Math.round((filled / plan.steps.length) * 100),
-    stepsDone,
-  };
-}
+// How many of a goal's steps are complete, for the Goals tab. Its progress bar is this
+// count out of the total steps. Only steps the person marked complete count, whether
+// they finished them on time or caught up after the due date, so every goal can still
+// reach 100%.
+export const goalProgress = (plan: Plan) => ({
+  stepsDone: plan.steps.filter((s) => s.completedOn).length,
+});

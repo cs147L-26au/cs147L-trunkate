@@ -167,16 +167,17 @@ const RefineSchema = z.object({
 // Returns the new steps and a one-sentence reply to show them.
 export async function refinePlan(
   input: GoalInput,
-  steps: PlanStep[],
+  steps: (PlanStep & { completedOn?: string })[],
   feedback: string,
 ): Promise<{ reply: string; warning: string; steps: PlanStep[] }> {
   const reply = await askModel(
     REFINE,
     [
       ...describeGoal(input),
-      "Current plan:",
+      "Current plan (steps marked completed are already done: keep them exactly as they are):",
       ...steps.map(
-        (s, i) => `${i + 1}. ${s.title} (due ${s.dueDate}): ${s.detail}`,
+        (s, i) =>
+          `${i + 1}. ${s.title} (due ${s.dueDate}${s.completedOn ? ", completed" : ""}): ${s.detail}`,
       ),
       `Feedback: ${feedback.trim()}`,
     ].join("\n"),

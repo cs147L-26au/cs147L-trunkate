@@ -1,6 +1,8 @@
 // "Today's tasks" checklist on the Today tab: one row per goal with the step to do today.
-// Tap a row to check it off; tap again to undo. "⋯" offers a 5-minute version (counts
-// for the streak) or moving the step to tomorrow (doesn't count, doesn't break it).
+// Tap a row to check it off, which also marks the step complete on Goals; tap again to
+// undo both. "⋯" offers a 5-minute version (counts for the streak but leaves the step
+// open) or moving the step to tomorrow (doesn't count, doesn't break it).
+// A step past its due date shows as overdue.
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { CheckInKind } from "../../data/completionStore";
 import { SHORT_VERSION_MINUTES } from "../../lib/progress";
@@ -15,6 +17,7 @@ export type ChecklistItem = {
   goal: string;
   duration: string; // "30 min"
   checkIn?: CheckInKind;
+  overdue?: string; // "Overdue · was due 2 Dec" when the step is past its due date
   onToggle: () => void;
   onShort: () => void;
   onMove: () => void;
@@ -99,6 +102,9 @@ function Row({ item, divider }: { item: ChecklistItem; divider: boolean }) {
           ) : item.detail && !checkIn ? (
             <Text style={styles.detail}>{item.detail}</Text>
           ) : null}
+          {item.overdue ? (
+            <Text style={styles.overdue}>{item.overdue}</Text>
+          ) : null}
           <Text style={styles.meta}>
             {item.goal} · {item.duration}
           </Text>
@@ -164,6 +170,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   note: { fontSize: 14, fontWeight: weight.medium, color: colors.green },
+  overdue: { fontSize: 14, fontWeight: weight.semibold, color: colors.danger },
   meta: { fontSize: 14, fontWeight: weight.medium, color: colors.primary },
   more: {
     width: 36,

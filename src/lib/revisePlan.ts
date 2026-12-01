@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { Completion } from "../data/completionStore";
-import { newStepId, type Plan } from "../data/planStore";
+import { keepCompleted, newStepId, type Plan } from "../data/planStore";
 import { parseISODate, startOfDay, toISODate } from "./dates";
 import { askModel, StepSchema } from "./generatePlan";
 import { pastWeek } from "./progress";
@@ -57,9 +57,10 @@ export async function revisePlan(
       `Commitment: ${plan.commitment}`,
       `Today: ${toISODate(today)}`,
       `Deadline: ${plan.deadline ? toISODate(plan.deadline) : "none (ongoing habit)"}`,
-      `Current plan:`,
+      `Current plan (steps marked completed are already done: keep them exactly as they are):`,
       ...plan.steps.map(
-        (s, i) => `${i + 1}. ${s.title} (due ${s.dueDate}): ${s.detail}`,
+        (s, i) =>
+          `${i + 1}. ${s.title} (due ${s.dueDate}${s.completedOn ? ", completed" : ""}): ${s.detail}`,
       ),
       `The last 7 days (today last; it may not be finished yet):`,
       ...week,
@@ -72,16 +73,20 @@ export async function revisePlan(
     throw new Error("Couldn't read the suggestion. Please try again.");
 
   // Steps keep their ids by position so the review can mark what changed; extra steps
-  // get new ids. Due dates past the deadline are pulled back to it.
+  // get new ids. Due dates past the deadline are pulled back to it. Unchanged steps
+  // stay complete.
   const end = plan.deadline;
-  const steps = parsed.data.steps.map((s, i) => ({
-    ...s,
-    dueDate:
-      end && (parseISODate(s.dueDate) ?? end) > end
-        ? toISODate(end)
-        : s.dueDate,
-    id: plan.steps[i]?.id ?? newStepId(),
-  }));
+  const steps = keepCompleted(
+    plan.steps,
+    parsed.data.steps.map((s, i) => ({
+      ...s,
+      dueDate:
+        end && (parseISODate(s.dueDate) ?? end) > end
+          ? toISODate(end)
+          : s.dueDate,
+      id: plan.steps[i]?.id ?? newStepId(),
+    })),
+  );
   const changed =
     steps.length !== plan.steps.length ||
     steps.some((s, i) => stepChanged(plan.steps[i], s));

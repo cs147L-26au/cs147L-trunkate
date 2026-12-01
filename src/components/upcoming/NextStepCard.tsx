@@ -16,6 +16,11 @@ type Props = {
   // false keeps the title readable while still showing the green check and note, for a
   // step done today that carries on tomorrow. Defaults to true when completedNote is set.
   crossedOut?: boolean;
+  // Set when the step is past its due date and not complete (e.g. "Overdue · was due
+  // 2 Dec"), shown in red. The step can still be marked complete.
+  overdueNote?: string;
+  // Shows "Mark complete" (or "Mark not complete" once completedNote is set).
+  onToggleComplete?: () => void;
   onEdit?: () => void;
 };
 
@@ -28,6 +33,8 @@ export default function NextStepCard({
   completedNote,
   checkIns,
   crossedOut,
+  overdueNote,
+  onToggleComplete,
   onEdit,
 }: Props) {
   const complete = !!completedNote;
@@ -47,8 +54,29 @@ export default function NextStepCard({
         <Text style={[styles.title, crossed && styles.crossed]}>{title}</Text>
         <Text style={[styles.detail, crossed && styles.crossed]}>{detail}</Text>
         {complete ? <Text style={styles.doneNote}>{completedNote}</Text> : null}
+        {!complete && overdueNote ? (
+          <Text style={styles.overdueNote}>{overdueNote}</Text>
+        ) : null}
         {checkIns ? <Text style={styles.checkIns}>{checkIns}</Text> : null}
         {due ? <Text style={styles.due}>{due}</Text> : null}
+        {onToggleComplete ? (
+          <Pressable
+            onPress={onToggleComplete}
+            hitSlop={8}
+            style={[styles.toggle, complete && styles.toggleUndo]}
+            accessibilityRole="button"
+            accessibilityLabel={
+              complete
+                ? `Mark "${title}" not complete`
+                : `Mark "${title}" complete`
+            }
+          >
+            {!complete && <Check size={12} color={colors.primary} />}
+            <Text style={[styles.toggleText, complete && styles.toggleUndoText]}>
+              {complete ? "Mark not complete" : "Mark complete"}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <Pressable
@@ -83,6 +111,21 @@ const styles = StyleSheet.create({
   crossed: { color: colors.muted, textDecorationLine: "line-through" },
   checkIns: { fontSize: 14, fontWeight: weight.medium, color: colors.muted },
   doneNote: { fontSize: 14, fontWeight: weight.medium, color: colors.green },
+  overdueNote: { fontSize: 14, fontWeight: weight.semibold, color: colors.danger },
+  toggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.lavender,
+  },
+  toggleUndo: { backgroundColor: "transparent", paddingHorizontal: 0 },
+  toggleText: { fontSize: 14, fontWeight: weight.semibold, color: colors.primary },
+  toggleUndoText: { color: colors.muted },
   numberText: {
     fontSize: 16,
     fontWeight: weight.semibold,

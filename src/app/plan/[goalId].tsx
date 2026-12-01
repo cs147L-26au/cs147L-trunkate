@@ -30,7 +30,10 @@ import {
   commitmentLabel,
   currentStep,
   getPlan,
+  isOverdue,
+  keepCompleted,
   newStepId,
+  overdueLabel,
   savePlan,
   stepOrder,
   stepWeeks,
@@ -47,13 +50,20 @@ import {
   parseISODate,
   planLength,
   startOfDay,
-  toISODate,
 } from "../../lib/dates";
-import { isDone, useCompletions } from "../../data/completionStore";
+import { checkOffStep, reopenStep } from "../../data/checkOff";
+import { useCompletions } from "../../data/completionStore";
 import { showToast } from "../../lib/toast";
 import { colors, radius, weight } from "../../theme";
 
-type Step = StepDraft & { id: string };
+type Step = StepDraft & { id: string; completedOn?: string };
+
+// "Completed 2 Dec", or undefined if the step isn't complete.
+const completedLabel = (completedOn?: string) => {
+  if (!completedOn) return undefined;
+  const d = parseISODate(completedOn);
+  return d ? `Completed ${formatShortDate(d)}` : "Completed";
+};
 
 // Earliest due date first; steps without a date go last. Steps due the same day stay in
 // the order they were created. YYYY-MM-DD strings sort correctly as plain strings.
@@ -80,19 +90,9 @@ export default function PlanGoal() {
   const reminders = useReminders(goalId);
   // A new goal that hasn't been saved yet sets up reminders after "Save plan" instead.
   const isDraft = plan?.saved === false;
-  // Today's step, if it's been checked off today (fully or the 5-minute version).
-  // Steps whose due date has passed are shown as completed too (see the step list).
+  // The step being worked on: the first one not marked complete.
   const completions = useCompletions();
   const current = plan ? currentStep(plan) : undefined;
-  const todayStepId =
-    plan && current && isDone(completions, plan.id, toISODate(new Date()))
-      ? current.id
-      : undefined;
-  // True for the step being worked on that's still on after today: due after today,
-  // or the last step of an ongoing goal, which keeps going once its date passes.
-  const carriesOn = (stepId: string, due: Date | null) =>
-    stepId === current?.id &&
-    (!due || due > startOfDay(new Date()) || !plan?.deadline);
   // Check-ins made while each step was the one to do.
   const stepCheckIns = plan ? checkInsByStep(plan, completions) : new Map<string, number>();
   const checkInLabel = (stepId: string, started: boolean) => {
@@ -147,13 +147,17 @@ export default function PlanGoal() {
     setRefineError(null);
     try {
       const result = await refinePlan(plan, steps, feedback);
-      // Steps keep their ids by position; extra ones get new ids.
+      // Steps keep their ids by position; extra ones get new ids. Unchanged steps stay
+      // complete.
       applyEdit(
         byDueDate(
-          result.steps.map((s, i) => ({
-            ...s,
-            id: steps[i]?.id ?? newStepId(),
-          })),
+          keepCompleted(
+            steps,
+            result.steps.map((s, i) => ({
+              ...s,
+              id: steps[i]?.id ?? newStepId(),
+            })),
+          ),
         ),
       );
       updateGoal(goalId, { warning: result.warning });
@@ -286,22 +290,22 @@ export default function PlanGoal() {
                 // Started: its date has come, or it's the step being worked on now.
                 s.id === current?.id || (!!due && due < startOfDay(new Date())),
               )}
-              // Done today but due later: it's back on tomorrow, so it stays readable
-              // (green check and "Done today", not crossed out). Due today or earlier:
-              // finished, so crossed out.
-              // (An ongoing goal's last step also carries on after its date.)
-              crossedOut={!(s.id === todayStepId && carriesOn(s.id, due))}
-              completedNote={
-                s.id === todayStepId
-                  ? "Done today"
-                  : due && due < startOfDay(new Date()) && !carriesOn(s.id, due)
-                    ? "Completed"
-                    : undefined
-              }
+              completedNote={completedLabel(s.completedOn)}
+              overdueNote={isOverdue(s) ? overdueLabel(s) : undefined}
               due={
                 due
                   ? `Due ${formatShortDate(due)} · ${perSession} a session`
                   : undefined
+              }
+              // A draft's steps can't be done yet; it isn't on Today until it's saved.
+              // Completing a step checks the goal off on Today too (data/checkOff.ts).
+              onToggleComplete={
+                isDraft
+                  ? undefined
+                  : () =>
+                      s.completedOn
+                        ? reopenStep(goalId, s.id)
+                        : checkOffStep(goalId, s.id)
               }
               onEdit={() => setEditing(s.id)}
             />

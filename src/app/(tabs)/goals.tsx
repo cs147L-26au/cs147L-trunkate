@@ -1,6 +1,6 @@
 // Goals tab: your goals (tap one for its plan, steps and reminders), then a switch between
-// "Upcoming" (what's left: due today and next up) and "Done" (every check-off, by day).
-// Checking a step off on Today moves it from Upcoming to Done.
+// "Upcoming" (what's left: overdue, due today and next up) and "Done" (every check-off,
+// by day). Steps are marked complete from Upcoming or the plan screen.
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -11,8 +11,16 @@ import { Check } from "../../components/Icons";
 import Mascot from "../../components/Mascot";
 import GoalCard from "../../components/upcoming/GoalCard";
 import NextStepCard from "../../components/upcoming/NextStepCard";
+import { checkOffStep } from "../../data/checkOff";
 import { useCompletions } from "../../data/completionStore";
-import { currentStep, stepWeeks, useSavedPlans } from "../../data/planStore";
+import {
+  isOverdue,
+  overdueLabel,
+  stepWeeks,
+  useSavedPlans,
+  type Plan,
+  type Step,
+} from "../../data/planStore";
 import {
   addDays,
   formatShortDate,
@@ -21,6 +29,7 @@ import {
   toISODate,
 } from "../../lib/dates";
 import { doneHistory, goalProgress } from "../../lib/progress";
+import { showToast } from "../../lib/toast";
 import { colors, radius, weight } from "../../theme";
 
 const openPlan = (goalId: string) =>
@@ -34,7 +43,6 @@ type ListView = "upcoming" | "done";
 export default function GoalsScreen() {
   const insets = useSafeAreaInsets();
   const plans = useSavedPlans();
-  const completions = useCompletions();
   const [view, setView] = useState<ListView>("upcoming");
 
   return (
@@ -66,7 +74,7 @@ export default function GoalsScreen() {
                       ? `${planLength(plan.createdAt, plan.deadline)} · ends ${formatShortDate(plan.deadline)}`
                       : `Ongoing · ${plan.commitment}`
                   }
-                  {...goalProgress(plan, completions)}
+                  {...goalProgress(plan)}
                   stepsTotal={plan.steps.length}
                   onPress={() => openPlan(plan.id)}
                 />
@@ -120,39 +128,53 @@ function Segmented({
   );
 }
 
-// What's left: steps due today and the step each goal is working toward. Goals already
-// checked off today are finished for the day and drop off until tomorrow.
+// Marks a step complete, with Undo in the toast. This checks the goal off on Today too
+// (see data/checkOff.ts).
+function completeStep(plan: Plan, step: Step) {
+  const undo = checkOffStep(plan.id, step.id);
+  showToast(`Completed “${step.title}”`, { label: "Undo", onPress: undo });
+}
+
+// What's left: overdue steps, steps due today and the next step for each goal. Overdue
+// steps stay until they're marked complete, so you can always catch up. Goals already
+// checked off on Today are done for the day, so their due-today and next-up steps drop
+// off until tomorrow.
 function UpcomingList() {
   const plans = useSavedPlans();
   const completions = useCompletions();
   const today = toISODate(new Date());
-  const finished = new Set(
+  const checkedIn = new Set(
     completions.filter((c) => c.date === today).map((c) => c.goalId),
   );
-  const open = plans.filter((plan) => !finished.has(plan.id));
+  const numbered = (plan: Plan) =>
+    plan.steps.map((step, i) => ({ plan, step, number: i + 1 }));
+  const open = plans.filter((plan) => !checkedIn.has(plan.id));
 
+  const overdue = plans.flatMap((plan) =>
+    numbered(plan).filter(({ step }) => isOverdue(step)),
+  );
   const dueToday = open.flatMap((plan) =>
-    plan.steps
-      .map((step, i) => ({ plan, step, number: i + 1 }))
-      .filter(({ step }) => step.dueDate === today),
+    numbered(plan).filter(
+      ({ step }) => !step.completedOn && step.dueDate === today,
+    ),
   );
   const upNext = open.flatMap((plan) => {
-    const step = currentStep(plan);
-    return step && step.dueDate !== today
-      ? [{ plan, step, number: plan.steps.indexOf(step) + 1 }]
-      : [];
+    const next = numbered(plan).find(
+      ({ step }) => !step.completedOn && !isOverdue(step),
+    );
+    return next && next.step.dueDate !== today ? [next] : [];
   });
   const dueLabel = (dueDate: string) => {
     const d = parseISODate(dueDate);
     return d ? `Due ${formatShortDate(d)}` : undefined;
   };
 
-  if (dueToday.length === 0 && upNext.length === 0) {
+  if (overdue.length === 0 && dueToday.length === 0 && upNext.length === 0) {
     return (
       <View style={styles.empty}>
         <Mascot size={120} />
         <Text style={styles.emptyText}>
-          {finished.size > 0
+          {checkedIn.size > 0
             ? "All done for today. Nice work!"
             : "Nothing left to do. Enjoy the break!"}
         </Text>
@@ -162,6 +184,24 @@ function UpcomingList() {
 
   return (
     <>
+      {overdue.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Overdue</Text>
+          {overdue.map(({ plan, step, number }) => (
+            <NextStepCard
+              key={step.id}
+              number={number}
+              weeks={stepWeeks(plan, number - 1)}
+              title={step.title}
+              detail={step.detail}
+              overdueNote={overdueLabel(step)}
+              due={plan.goal}
+              onToggleComplete={() => completeStep(plan, step)}
+              onEdit={() => editStep(plan.id, step.id)}
+            />
+          ))}
+        </View>
+      )}
       {dueToday.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Due today</Text>
@@ -173,6 +213,7 @@ function UpcomingList() {
               title={step.title}
               detail={step.detail}
               due={plan.goal}
+              onToggleComplete={() => completeStep(plan, step)}
               onEdit={() => editStep(plan.id, step.id)}
             />
           ))}
@@ -189,6 +230,7 @@ function UpcomingList() {
               title={step.title}
               detail={step.detail}
               due={`${plan.goal} · ${dueLabel(step.dueDate) ?? ""}`}
+              onToggleComplete={() => completeStep(plan, step)}
               onEdit={() => editStep(plan.id, step.id)}
             />
           ))}

@@ -26,6 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import ScreenHeader from "../../components/ScreenHeader";
+import { checkOffStep, todayStep } from "../../data/checkOff";
 import {
   checkInFor,
   setCheckIn,
@@ -48,8 +49,11 @@ export default function CheckIn() {
   const insets = useSafeAreaInsets();
   const { goalId } = useLocalSearchParams<{ goalId: string }>();
   const plan = usePlan(goalId);
-  const step = plan ? checkInStep(plan) : undefined;
   const completions = useCompletions();
+  // Today's step, or the one already checked off today (same as the Today row).
+  const step = plan
+    ? (todayStep(plan, completions) ?? checkInStep(plan))
+    : undefined;
   const [sheetOpen, setSheetOpen] = useState(false);
   // Smaller elephant on short phones (iPhone SE, mini), so the page usually fits.
   const { height } = useWindowDimensions();
@@ -79,7 +83,9 @@ export default function CheckIn() {
   ).length;
 
   const finish = (kind: Extract<CheckInKind, "done" | "short">) => {
-    setCheckIn(plan.id, kind);
+    // A full check-off also marks the step complete on Goals (data/checkOff.ts).
+    if (kind === "done") checkOffStep(plan.id, step.id);
+    else setCheckIn(plan.id, kind);
     setSheetOpen(false);
     router.replace({ pathname: "/check-in/done", params: { goalId: plan.id, kind } });
   };
