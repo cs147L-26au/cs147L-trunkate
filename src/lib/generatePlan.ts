@@ -14,6 +14,7 @@ export type GoalInput = {
 
 const MODEL = "openai/gpt-6-luna";
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+const MAX_TOKENS = 8000; // longest reply allowed; a full plan is usually under 2,000
 const TIMEOUT_MS = 60_000;
 
 // dueDate is "" for an ongoing habit's steps, which repeat.
@@ -109,6 +110,10 @@ export async function askModel(system: string, user: string): Promise<unknown> {
       },
       body: JSON.stringify({
         model: MODEL,
+        // Without a cap, OpenRouter reserves credits for the model's longest possible reply
+        // and can refuse with 402 even when the account has plenty. A plan needs far less
+        // (this also covers the model's thinking, which counts toward the cap).
+        max_tokens: MAX_TOKENS,
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
@@ -126,6 +131,16 @@ export async function askModel(system: string, user: string): Promise<unknown> {
   }
 
   if (!res.ok) {
+    // OpenRouter explains the problem in the body ({"error": {"message": ...}}).
+    const reason = await res
+      .json()
+      .then((b: { error?: { message?: string } }) => b?.error?.message)
+      .catch(() => undefined);
+    console.warn(`OpenRouter ${res.status}:`, reason ?? "(no message)");
+    if (res.status === 402)
+      throw new Error(
+        `OpenRouter needs more credits for this request${reason ? `: ${reason}` : "."}`,
+      );
     if (res.status === 401)
       throw new Error("The OpenRouter API key was rejected. Check .env.");
     if (res.status === 429)

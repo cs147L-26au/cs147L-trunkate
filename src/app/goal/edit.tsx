@@ -1,16 +1,9 @@
 // "Edit goal": change the goal's name, deadline (or no end date) and time per day.
-// Changing the time per day always has the AI rework the steps to fit. Changing only
-// the deadline offers a "Rework my steps to fit" switch (on by default).
+// Changing what the goal is, the deadline or the time per day always has the AI rework
+// the steps to fit.
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GoalFields, {
   formStyles,
@@ -29,8 +22,8 @@ import {
 import { toISODate } from "../../lib/dates";
 import { refinePlan } from "../../lib/generatePlan";
 import { showToast } from "../../lib/toast";
-import { announce, hidden } from "../../lib/a11y";
-import { colors, radius, weight } from "../../theme";
+import { announce } from "../../lib/a11y";
+import { colors, weight } from "../../theme";
 
 export default function EditGoal() {
   const insets = useSafeAreaInsets();
@@ -42,7 +35,6 @@ export default function EditGoal() {
     ongoing: plan ? !plan.deadline : false,
     commitment: plan?.commitment ?? null,
   });
-  const [replan, setReplan] = useState(true);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +45,8 @@ export default function EditGoal() {
     (deadline ? toISODate(deadline) : "") !==
     (plan.deadline ? toISODate(plan.deadline) : "");
   const timeChanged = values.commitment !== plan.commitment;
-  const rework = timeChanged || (deadlineChanged && replan);
+  const goalChanged = values.goal.trim() !== plan.goal.trim();
+  const rework = goalChanged || timeChanged || deadlineChanged;
   // A habit's steps only record when they were last done. Once the goal gets a deadline
   // that would count as complete for good, so its steps start fresh instead.
   const steps =
@@ -76,7 +69,13 @@ export default function EditGoal() {
         const result = await refinePlan(
           { ...changes },
           steps,
-          `I changed my goal settings to: deadline ${deadline ? toISODate(deadline) : "none (ongoing)"}, ${values.commitment}. Rework the upcoming steps to fit.`,
+          [
+            goalChanged &&
+              `I changed my goal from “${plan.goal}” to “${changes.goal}”. Rewrite the steps for the new goal.`,
+            `My goal settings are now: deadline ${deadline ? toISODate(deadline) : "none (ongoing)"}, ${values.commitment}. Rework the upcoming steps to fit.`,
+          ]
+            .filter(Boolean)
+            .join(" "),
         );
         updateGoal(goalId, {
           ...changes,
@@ -115,30 +114,6 @@ export default function EditGoal() {
       >
         <GoalFields value={values} onChange={setValues} />
 
-        {deadlineChanged && !timeChanged && (
-          <Pressable
-            style={styles.replan}
-            onPress={() => setReplan((r) => !r)}
-            accessibilityRole="switch"
-            accessibilityLabel="Rework my steps to fit"
-            accessibilityHint="Trunk will adjust the steps for the new date"
-            accessibilityState={{ checked: replan }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.replanTitle}>Rework my steps to fit</Text>
-              <Text style={formStyles.hint}>
-                Trunk will adjust the steps for the new date.
-              </Text>
-            </View>
-            {/* The row above is the switch for screen readers; this is just its look. */}
-            <Switch
-              value={replan}
-              onValueChange={setReplan}
-              trackColor={{ true: colors.primary, false: colors.border }}
-              {...hidden}
-            />
-          </Pressable>
-        )}
         {error && (
           <Text style={styles.error} accessibilityRole="alert">
             {error}
@@ -175,19 +150,6 @@ export default function EditGoal() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 26 },
-  replan: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 16,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-  },
-  replanTitle: {
-    fontSize: 16,
-    fontWeight: weight.semibold,
-    color: colors.text,
-  },
   error: { fontSize: 15, fontWeight: weight.regular, color: colors.danger },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
   missing: { textAlign: "center", marginTop: 0, marginBottom: 10 },

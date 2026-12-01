@@ -5,11 +5,23 @@ import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { Completion } from "../data/completionStore";
 import { keepCompleted, newStepId, type Plan } from "../data/planStore";
-import { parseISODate, startOfDay, toISODate } from "./dates";
+import { addDays, parseISODate, startOfDay, toISODate } from "./dates";
 import { askModel, describeSteps, StepSchema } from "./generatePlan";
 import { pastWeek } from "./progress";
 
 export type ReviewInput = { reasons: string[]; notes: string };
+
+// When the last weekly review was, if it was this week (since Monday): "today" or a
+// weekday ("Tuesday", or "Tue" with short). Undefined if there's been none this week.
+// You can review again any time; this is just for letting you know you already did.
+export function reviewedThisWeek(lastReviewed: string, short = false) {
+  const today = startOfDay(new Date());
+  const monday = toISODate(addDays(today, -((today.getDay() + 6) % 7)));
+  const day = parseISODate(lastReviewed);
+  if (!day || lastReviewed < monday) return undefined;
+  if (lastReviewed === toISODate(today)) return "today";
+  return day.toLocaleDateString(undefined, { weekday: short ? "short" : "long" });
+}
 
 export type Revision = {
   summary: string; // one or two friendly sentences about what changed and why
