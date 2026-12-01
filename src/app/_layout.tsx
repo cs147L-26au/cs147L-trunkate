@@ -20,7 +20,7 @@ SplashScreen.preventAutoHideAsync();
 
 // Shows the loading screen while signing back in, then the app, or the sign-in
 // screen if nobody is signed in on this device or the account has no first name yet,
-// then the walkthrough right after each sign-in.
+// then the walkthrough for a new account right after it signs up.
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
   const sunetId = useSunetId();

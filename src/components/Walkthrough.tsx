@@ -1,5 +1,5 @@
-// Walkthrough: four swipeable slides shown after every sign-in (after the first-name
-// prompt for new accounts). Settings → "Show walkthrough again" brings it back. The pictures are
+// Walkthrough: four swipeable slides shown once to a new account, right after signing up
+// (after the first-name prompt). Settings → "Show walkthrough again" brings it back. The pictures are
 // the app's own cards with sample content, so they look exactly like the real thing.
 // Screen readers only see the slide in view, hear each new slide read out, and skip the
 // sample pictures (except the checklist on slide 3, which you can try).
