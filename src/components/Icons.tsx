@@ -320,3 +320,43 @@ export function GearIcon({
     </View>
   );
 }
+
+// A bin with a lid, for deleting.
+export function Trash({ color = colors.muted, size = 18 }: IconProps) {
+  const stroke = Math.max(1.5, size * 0.1);
+  return (
+    <View style={{ width: size, height: size, alignItems: "center" }}>
+      <View
+        style={{
+          width: size * 0.3,
+          height: size * 0.12,
+          borderTopLeftRadius: stroke,
+          borderTopRightRadius: stroke,
+          borderWidth: stroke,
+          borderBottomWidth: 0,
+          borderColor: color,
+        }}
+      />
+      <View
+        style={{
+          width: size * 0.84,
+          height: stroke,
+          borderRadius: stroke,
+          backgroundColor: color,
+        }}
+      />
+      <View
+        style={{
+          marginTop: size * 0.06,
+          width: size * 0.64,
+          flex: 1,
+          borderWidth: stroke,
+          borderTopWidth: 0,
+          borderColor: color,
+          borderBottomLeftRadius: size * 0.12,
+          borderBottomRightRadius: size * 0.12,
+        }}
+      />
+    </View>
+  );
+}

@@ -1,6 +1,7 @@
-// Goals tab: your goals (tap one for its plan, steps and reminders), then a switch between
-// "Upcoming" (what's left: overdue, due today and next up) and "Done" (every check-off,
-// by day). Steps are marked complete from Upcoming or the plan screen.
+// Goals tab: your goals (tap one for its plan, steps and reminders; the bin asks to delete
+// it), then a switch between "Upcoming" (what's left: overdue, due today and next up) and
+// "Done" (every check-off, by day). Steps are marked complete from Upcoming or the plan
+// screen.
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -36,6 +37,9 @@ import { colors, radius, weight } from "../../theme";
 
 const openPlan = (goalId: string) =>
   router.push({ pathname: "/plan/[goalId]", params: { goalId } });
+
+const askToDelete = (goalId: string) =>
+  router.push({ pathname: "/goal/delete", params: { goalId } });
 
 const editStep = (goalId: string, step: string) =>
   router.push({ pathname: "/plan/[goalId]", params: { goalId, step } });
@@ -79,6 +83,7 @@ export default function GoalsScreen() {
                   }
                   {...goalProgress(plan, completions)}
                   onPress={() => openPlan(plan.id)}
+                  onDelete={() => askToDelete(plan.id)}
                 />
               ))}
             </View>

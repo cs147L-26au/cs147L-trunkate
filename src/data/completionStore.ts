@@ -76,6 +76,12 @@ export async function loadCompletions() {
   emit();
 }
 
+// Removes every check-in for a deleted goal (the goal's delete removes the rows).
+export function removeGoalCompletions(goalId: string) {
+  completions = completions.filter((c) => c.goalId !== goalId);
+  emit();
+}
+
 // Empties the in-memory list (Start over deletes the rows).
 export function clearCompletions() {
   completions = [];
