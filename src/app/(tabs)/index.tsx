@@ -1,10 +1,12 @@
-// Today tab: Trunk's note for the day, your streak and week, today's tasks, your
-// journeys and the weekly review. The round initial top-right opens My information.
+// Today tab: Trunk's note for the day, your streak and week, today's tasks (with a
+// callout while any steps are overdue), your journeys and the weekly review. The round
+// initial top-right opens My information.
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AddGoalButton from "../../components/AddGoalButton";
+import { ChevronRight } from "../../components/Icons";
 import PrimaryButton from "../../components/PrimaryButton";
 import TrunkSays from "../../components/TrunkSays";
 import JourneyCard from "../../components/home/JourneyCard";
@@ -21,9 +23,16 @@ import {
 } from "../../data/completionStore";
 import {
   commitmentLabel,
-  currentStep,
+  isOverdue,
+  overdueLabel,
   useSavedPlans,
+  type Step,
 } from "../../data/planStore";
+import {
+  checkOffStep,
+  todayStep,
+  undoCheckOff,
+} from "../../data/checkOff";
 import { useSettings } from "../../data/settingsStore";
 import { addDays, startOfDay, toISODate } from "../../lib/dates";
 import { journey, streak, thisWeek } from "../../lib/progress";
@@ -63,23 +72,27 @@ export default function TodayScreen() {
   // Bumped on each check-off so Trunk cheers.
   const [cheers, setCheers] = useState(0);
 
-  // Records how today went for a goal, with an Undo toast.
-  const checkIn = (goalId: string, title: string, kind: CheckInKind) => {
-    setCheckIn(goalId, kind);
+  // Records how today went for a goal, with an Undo toast. A full check-off also marks
+  // the step complete, so Goals updates too (see data/checkOff.ts).
+  const checkIn = (goalId: string, step: Step, kind: CheckInKind) => {
+    let undo = () => setCheckIn(goalId, null);
+    if (kind === "done") undo = checkOffStep(goalId, step.id);
+    else setCheckIn(goalId, kind);
     if (kind !== "moved") setCheers((n) => n + 1);
     showToast(
       kind === "done"
-        ? `Checked off “${title}”`
+        ? `Checked off “${step.title}”`
         : kind === "short"
           ? "5-minute version logged. Streak kept!"
           : "Moved to tomorrow",
-      { label: "Undo", onPress: () => setCheckIn(goalId, null) },
+      { label: "Undo", onPress: undo },
     );
   };
 
-  // Today's checklist: the step each goal is working toward, in the order goals were saved.
+  // Today's checklist: the step each goal is working toward (or checked off today), in
+  // the order goals were saved.
   const checklist: ChecklistItem[] = plans.flatMap((plan) => {
-    const step = currentStep(plan);
+    const step = todayStep(plan, completions);
     if (!step) return [];
     const current = checkInFor(completions, plan.id, today)?.kind;
     return [
@@ -90,12 +103,11 @@ export default function TodayScreen() {
         goal: plan.goal,
         duration: commitmentLabel(plan),
         checkIn: current,
+        overdue: isOverdue(plan, step) ? overdueLabel(step) : undefined,
         onToggle: () =>
-          current
-            ? setCheckIn(plan.id, null)
-            : checkIn(plan.id, step.title, "done"),
-        onShort: () => checkIn(plan.id, step.title, "short"),
-        onMove: () => checkIn(plan.id, step.title, "moved"),
+          current ? undoCheckOff(plan.id) : checkIn(plan.id, step, "done"),
+        onShort: () => checkIn(plan.id, step, "short"),
+        onMove: () => checkIn(plan.id, step, "moved"),
       },
     ];
   });
@@ -103,6 +115,14 @@ export default function TodayScreen() {
     (i) => i.checkIn === "done" || i.checkIn === "short",
   ).length;
   const settled = checklist.filter((i) => i.checkIn).length;
+
+  // Every overdue step across goals, not just the ones on Today's rows: catching up one
+  // can leave others waiting. The callout above the checklist points to Goals for which.
+  const overdueCount = plans.reduce(
+    (n, plan) => n + plan.steps.filter((s) => isOverdue(plan, s)).length,
+    0,
+  );
+  const overdueText = `${overdueCount} overdue step${overdueCount === 1 ? "" : "s"} to catch up on`;
 
   // Weekly review: done this week (since Monday)? Otherwise it stands out Fri–Sun.
   const now = startOfDay(new Date());
@@ -132,7 +152,16 @@ export default function TodayScreen() {
         ]}
       >
         <View style={styles.header}>
-          <View style={{ flex: 1 }}>
+          {/* Read as one heading: "Hi Alex, Monday, December 1". */}
+          <View
+            style={{ flex: 1 }}
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={`Hi ${displayName}, ${new Date().toLocaleDateString(
+              undefined,
+              { weekday: "long", month: "long", day: "numeric" },
+            )}`}
+          >
             <Text style={styles.date}>
               {new Date().toLocaleDateString(undefined, {
                 weekday: "long",
@@ -149,6 +178,7 @@ export default function TodayScreen() {
             style={styles.avatar}
             accessibilityRole="button"
             accessibilityLabel="My information"
+            accessibilityHint="Change your first name"
           >
             <Text style={styles.avatarText}>
               {displayName.charAt(0).toUpperCase()}
@@ -200,14 +230,34 @@ export default function TodayScreen() {
 
         {checklist.length > 0 && (
           <>
-            <Text style={styles.sectionLabel}>Today’s tasks</Text>
+            <Text style={styles.sectionLabel} accessibilityRole="header">
+              Today’s tasks
+            </Text>
+            {overdueCount > 0 && (
+              <Pressable
+                onPress={() => router.navigate("/goals")}
+                style={({ pressed }) => [
+                  styles.overdue,
+                  pressed && { opacity: 0.8 },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`${overdueText}. See them on Goals.`}
+              >
+                <View style={styles.overdueDot} />
+                <Text style={styles.overdueText}>{overdueText}</Text>
+                <Text style={styles.overdueLink}>See Goals</Text>
+                <ChevronRight size={10} />
+              </Pressable>
+            )}
             <TodayChecklist items={checklist} />
           </>
         )}
 
         {plans.length > 0 && (
           <>
-            <Text style={styles.sectionLabel}>Your journeys</Text>
+            <Text style={styles.sectionLabel} accessibilityRole="header">
+              Your journeys
+            </Text>
             {plans.map((plan) => {
               const { stepsDone, ...props } = journey(plan, completions);
               return (
@@ -230,7 +280,12 @@ export default function TodayScreen() {
         {plans.length > 0 &&
           (reviewedThisWeek ? (
             <View style={styles.reviewed}>
-              <Text style={styles.reviewedText}>✓ Reviewed this week</Text>
+              <Text
+                style={styles.reviewedText}
+                accessibilityLabel="Reviewed this week"
+              >
+                ✓ Reviewed this week
+              </Text>
             </View>
           ) : (
             !endOfWeek && (
@@ -264,6 +319,28 @@ const styles = StyleSheet.create({
   },
   avatarText: { fontSize: 18, fontWeight: weight.bold, color: colors.primary },
   link: { fontSize: 16, fontWeight: weight.semibold, color: colors.primary },
+  overdue: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: radius.md,
+    backgroundColor: colors.dangerSoft,
+  },
+  overdueDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.danger,
+  },
+  overdueText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: weight.semibold,
+    color: colors.heading,
+  },
+  overdueLink: { fontSize: 15, fontWeight: weight.semibold, color: colors.primary },
   sectionLabel: {
     fontSize: 24,
     fontWeight: weight.bold,

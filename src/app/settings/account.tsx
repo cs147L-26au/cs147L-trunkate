@@ -5,6 +5,7 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import Mascot from "../../components/Mascot";
 import ScreenHeader from "../../components/ScreenHeader";
 import { getSettings, updateSettings } from "../../data/settingsStore";
+import { hidden } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 
 export default function Account() {
@@ -20,7 +21,9 @@ export default function Account() {
       <ScreenHeader title="My information" />
       <View style={styles.center}>
         <Mascot size={110} />
-        <Text style={styles.label}>First name</Text>
+        <Text style={styles.label} {...hidden}>
+          First name
+        </Text>
         <TextInput
           style={styles.input}
           value={name}
@@ -33,8 +36,11 @@ export default function Account() {
           returnKeyType="done"
           maxLength={30}
           accessibilityLabel="First name"
+          accessibilityHint="Shown in the greeting on Today"
         />
-        <Text style={styles.note}>Shown in the greeting on Home.</Text>
+        <Text style={styles.note} {...hidden}>
+          Shown in the greeting on Home.
+        </Text>
       </View>
     </View>
   );

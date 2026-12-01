@@ -16,6 +16,7 @@ export const colors = {
   gold: "#B07A16",
   goldSoft: "#FBEFD9", // tint for "moved" and warnings
   danger: "#C2413A",
+  dangerSoft: "#FBE8E6", // tint for overdue callouts
 };
 
 // Corner rounding, used everywhere so shapes match:

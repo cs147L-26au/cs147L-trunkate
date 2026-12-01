@@ -16,14 +16,16 @@ export default function ScreenHeader({ title, subtitle }: Props) {
     <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
       <Pressable
         onPress={() => router.back()}
-        hitSlop={12}
+        hitSlop={16}
         style={styles.back}
         accessibilityRole="button"
-        accessibilityLabel="Go back"
+        accessibilityLabel="Back"
       >
         <ChevronLeft />
       </Pressable>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        {title}
+      </Text>
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
   );

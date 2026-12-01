@@ -15,6 +15,9 @@ let completions: Completion[] = [];
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
+// Every check-in right now, for code outside components (components use useCompletions).
+export const getCompletions = () => completions;
+
 // The check-in for a goal on a day, if any.
 export const checkInFor = (list: Completion[], goalId: string, date: string) =>
   list.find((c) => c.goalId === goalId && c.date === date);

@@ -8,6 +8,7 @@ type Props = {
   onPress: () => void;
   disabled?: boolean;
   variant?: "primary" | "secondary";
+  accessibilityHint?: string; // what happens on tap, when the title doesn't say
 };
 
 export default function PrimaryButton({
@@ -15,6 +16,7 @@ export default function PrimaryButton({
   onPress,
   disabled = false,
   variant = "primary",
+  accessibilityHint,
 }: Props) {
   const secondary = variant === "secondary";
   return (
@@ -28,6 +30,8 @@ export default function PrimaryButton({
         pressed && { opacity: 0.85 },
       ]}
       accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
     >
       <Text style={[styles.label, secondary && styles.secondaryLabel]}>
@@ -41,7 +45,8 @@ const styles = StyleSheet.create({
   button: {
     backgroundColor: colors.primary,
     borderRadius: radius.md,
-    height: 56,
+    minHeight: 56, // grows with larger text sizes instead of clipping the label
+    paddingVertical: 12,
     paddingHorizontal: 24, // keeps the label clear of the edges if the button sizes to fit
     alignItems: "center",
     justifyContent: "center",

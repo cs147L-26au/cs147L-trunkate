@@ -5,13 +5,18 @@ import * as Notifications from "expo-notifications";
 import { useSyncExternalStore } from "react";
 import { clearCompletions, loadCompletions } from "../data/completionStore";
 import { clearPlanStore, loadPlanStore } from "../data/planStore";
-import { clearSettings, loadSettings } from "../data/settingsStore";
+import {
+  clearSettings,
+  getSettings,
+  loadSettings,
+} from "../data/settingsStore";
 import { syncAllReminders } from "./reminderSync";
 import { setSunetId } from "./supabase";
 
 const KEY = "sunetId";
 let current: string | null = null;
-// The walkthrough shows after every sign-in (not when the app reopens still signed in).
+// The walkthrough shows once, for a new account: right after signing up (after the
+// first-name prompt). Not for returning accounts, or when the app reopens signed in.
 let walkthrough = false;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -53,7 +58,9 @@ export async function signIn(sunetId: string) {
   setSunetId(id);
   await loadUserData();
   await AsyncStorage.setItem(KEY, id);
-  walkthrough = true;
+  // A new account has no first name saved yet, so it gets the name prompt and then the
+  // walkthrough. Accounts that already have one go straight to Today.
+  walkthrough = !getSettings().name.trim();
   setCurrent(id);
 }
 

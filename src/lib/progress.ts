@@ -11,6 +11,7 @@ import type { CheckInKind, Completion } from "../data/completionStore";
 import type { Plan } from "../data/planStore";
 import {
   addDays,
+  addMonths,
   daysBetween,
   parseISODate,
   startOfDay,
@@ -128,9 +129,14 @@ export function journey(plan: Plan, completions: Completion[]) {
   // Start at 0, then one milestone per step. Each is at least one session more than
   // the one before, so steps with out-of-order dates, or dates on or before the day
   // the goal was made, still make a rising track instead of repeating a value.
+  // Ongoing habits' steps repeat with no due dates, so their milestones are spread over
+  // 12 weeks from the day the goal was made.
   const values = [0];
-  for (const step of plan.steps) {
-    const due = parseISODate(step.dueDate) ?? plan.deadline ?? new Date();
+  for (const [i, step] of plan.steps.entries()) {
+    const due =
+      parseISODate(step.dueDate) ??
+      plan.deadline ??
+      addDays(plan.createdAt, Math.round((84 * (i + 1)) / plan.steps.length));
     values.push(Math.max(values[values.length - 1] + perDay, targetBy(due)));
   }
   let currentIndex = 0;
@@ -165,8 +171,14 @@ export function doneHistory(plans: Plan[], completions: Completion[]) {
   for (const c of sorted) {
     const plan = byId.get(c.goalId);
     if (!plan) continue;
+    // The step completed that day if there is one (a full check-off completes it, even
+    // a late one); otherwise the step that was due next. An ongoing habit's steps repeat
+    // and only remember the last day they were done, so older days show just the goal.
     const step =
-      plan.steps.find((s) => s.dueDate >= c.date) ?? plan.steps.at(-1);
+      plan.steps.find((s) => s.completedOn === c.date) ??
+      (plan.deadline
+        ? (plan.steps.find((s) => s.dueDate >= c.date) ?? plan.steps.at(-1))
+        : undefined);
     days.set(c.date, [
       ...(days.get(c.date) ?? []),
       { plan, step, kind: c.kind },
@@ -215,45 +227,63 @@ export function checkInsByStep(plan: Plan, completions: Completion[]) {
   return counts;
 }
 
-// Overall progress for the Goals tab. Every step is an equal share of the goal, split
-// evenly across the days the step runs. A day fills its part once it has passed, whether
-// or not you checked in, and today fills its part as soon as you check in. So a 7-day
-// step is complete when its last day passes, or on its last day once you check in.
-// An ongoing goal's last step only fills from check-ins, since it keeps going.
-// Returns the percent (0-100) and how many steps are fully complete.
-export function goalProgress(plan: Plan, completions: Completion[], today = new Date()) {
+// An ongoing habit has no last step to reach, so it's tracked a month at a time, counting
+// from the day the goal was made (made Nov 14: month 1 is Nov 14 – Dec 13). Returns how
+// many months have been completed, and how many days of the current month the habit was
+// done (fully or the 5-minute version) out of the month's days.
+export function habitMonth(
+  plan: Plan,
+  completions: Completion[],
+  today = new Date(),
+) {
+  const start = startOfDay(plan.createdAt);
   const t = startOfDay(today);
-  const steps = plan.steps
-    .map((s) => ({ step: s, due: parseISODate(s.dueDate) }))
-    .filter((x): x is { step: Plan["steps"][number]; due: Date } => x.due != null)
-    .sort((a, b) => a.due.getTime() - b.due.getTime());
-  if (plan.steps.length === 0) return { percent: 0, stepsDone: 0 };
+  let monthsDone = 0;
+  while (addMonths(start, monthsDone + 1) <= t) monthsDone++;
+  const from = addMonths(start, monthsDone);
+  const to = addMonths(start, monthsDone + 1);
+  const [fromISO, toISO] = [toISODate(from), toISODate(to)];
+  const daysDone = new Set(
+    completions
+      .filter(
+        (c) =>
+          c.goalId === plan.id &&
+          finished(c.kind) &&
+          c.date >= fromISO &&
+          c.date < toISO,
+      )
+      .map((c) => c.date),
+  ).size;
+  return { monthsDone, daysDone, days: daysBetween(from, to) };
+}
 
-  const counts = checkInsByStep(plan, completions);
-  const checkedInToday = completions.some(
-    (c) => c.goalId === plan.id && c.date === toISODate(t) && finished(c.kind),
-  );
-  let filled = 0;
-  let stepsDone = 0;
-  steps.forEach(({ step, due }, i) => {
-    // The step runs from the day after the previous step is due (or the day the goal
-    // was made) through its own due date.
-    const start = i === 0 ? startOfDay(plan.createdAt) : addDays(steps[i - 1].due, 1);
-    const days = Math.max(1, daysBetween(start, due) + 1);
-    let fraction: number;
-    if (!plan.deadline && i === steps.length - 1) {
-      fraction = Math.min(1, (counts.get(step.id) ?? 0) / days);
-    } else {
-      // Days of the step before today, plus today if it's in the step and checked in.
-      const passed = Math.min(days, Math.max(0, daysBetween(start, t)));
-      const todayInStep = start <= t && t <= due;
-      fraction = Math.min(1, (passed + (todayInStep && checkedInToday ? 1 : 0)) / days);
-    }
-    filled += fraction;
-    if (fraction >= 1) stepsDone++;
-  });
+// The Goals tab's progress bar for a goal, with the text beside it and (for an ongoing
+// habit) a note under it.
+// - A goal with a deadline: steps complete out of the total. Only steps the person marked
+//   complete count, whether they finished them on time or caught up after the due date,
+//   so every goal can still reach 100%.
+// - An ongoing habit: days done this month out of the month's days, plus how many months
+//   have been completed.
+export function goalProgress(
+  plan: Plan,
+  completions: Completion[],
+  today = new Date(),
+): { label: string; percent: number; note?: string } {
+  if (plan.deadline) {
+    const done = plan.steps.filter((s) => s.completedOn).length;
+    const total = plan.steps.length;
+    return {
+      label: `${done} of ${total} steps complete`,
+      percent: total > 0 ? Math.round((done / total) * 100) : 0,
+    };
+  }
+  const { monthsDone, daysDone, days } = habitMonth(plan, completions, today);
   return {
-    percent: Math.round((filled / plan.steps.length) * 100),
-    stepsDone,
+    label: `Month ${monthsDone + 1} · ${daysDone} of ${days} days`,
+    percent: Math.round((daysDone / days) * 100),
+    note:
+      monthsDone === 0
+        ? "First month in progress"
+        : `${monthsDone} month${monthsDone === 1 ? "" : "s"} completed`,
   };
 }

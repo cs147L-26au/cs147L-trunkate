@@ -18,6 +18,7 @@ import {
   reviewSession,
   type GoalRevision,
 } from "../../lib/revisePlan";
+import { announce } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 
 export default function ReviewStepTwo() {
@@ -25,6 +26,12 @@ export default function ReviewStepTwo() {
   const completions = useCompletions();
   const [results, setResults] = useState<GoalRevision[]>(reviewSession.results);
   const loading = results.length === 0 && plans.length > 0;
+
+  // Tell screen readers when the suggestions arrive (the loading text is replaced).
+  useEffect(() => {
+    if (!loading && results.length > 0 && results.every((r) => r.revision || r.error))
+      announce("Suggestions ready");
+  }, [loading, results]);
 
   const store = (next: GoalRevision[]) => {
     reviewSession.results = next;
@@ -86,7 +93,9 @@ export default function ReviewStepTwo() {
         {loading ? (
           <View style={styles.loading}>
             <Mascot size={110} />
-            <Text style={styles.loadingTitle}>Looking over your week…</Text>
+            <Text style={styles.loadingTitle} accessibilityRole="header">
+              Looking over your week…
+            </Text>
             <BouncingDots />
           </View>
         ) : (
@@ -136,25 +145,34 @@ function SuggestionCard({
     <View style={styles.suggestion}>
       <Mascot size={40} />
       <View style={styles.body}>
-        <Text style={styles.goal}>{title}</Text>
+        <Text style={styles.goal} accessibilityRole="header">
+          {title}
+        </Text>
         {pending ? (
           <BouncingDots />
         ) : error ? (
           <>
             <Text style={styles.text}>{error}</Text>
-            <Action label="Try again" onPress={onRetry} />
+            <Action
+              label="Try again"
+              a11yLabel={`Try again for ${title}`}
+              onPress={onRetry}
+            />
           </>
         ) : (
           <>
             <Text style={styles.text}>{revision!.summary}</Text>
             {applied ? (
-              <Text style={styles.applied}>✓ Plan updated</Text>
+              <Text style={styles.applied} accessibilityLabel="Plan updated">
+              ✓ Plan updated
+            </Text>
             ) : kept ? (
               <Text style={styles.kept}>Keeping your current plan</Text>
             ) : revision!.changed ? (
               <View style={styles.buttons}>
                 <PrimaryButton
                   title="Review changes"
+                  accessibilityHint={`Shows the suggested steps for ${title}`}
                   onPress={() =>
                     router.push({
                       pathname: "/review/updated-plan",
@@ -163,11 +181,17 @@ function SuggestionCard({
                   }
                 />
                 <View style={styles.keep}>
-                  <Action label="Keep my plan" onPress={onKeep} />
+                  <Action
+                    label="Keep my plan"
+                    a11yLabel={`Keep my plan for ${title}`}
+                    onPress={onKeep}
+                  />
                 </View>
               </View>
             ) : (
-              <Text style={styles.applied}>✓ You’re on track</Text>
+              <Text style={styles.applied} accessibilityLabel="You’re on track">
+              ✓ You’re on track
+            </Text>
             )}
           </>
         )}
@@ -176,9 +200,22 @@ function SuggestionCard({
   );
 }
 
-function Action({ label, onPress }: { label: string; onPress: () => void }) {
+function Action({
+  label,
+  a11yLabel,
+  onPress,
+}: {
+  label: string;
+  a11yLabel?: string; // when the label needs the goal's name to make sense alone
+  onPress: () => void;
+}) {
   return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button">
+    <Pressable
+      onPress={onPress}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel={a11yLabel ?? label}
+    >
       <Text style={styles.action}>{label}</Text>
     </Pressable>
   );

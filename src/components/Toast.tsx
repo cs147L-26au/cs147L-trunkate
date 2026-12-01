@@ -1,7 +1,10 @@
-// Renders the current toast (see lib/toast.ts) above the tab bar, sliding up into view.
+// Renders the current toast (see lib/toast.ts) above the tab bar, sliding up into view
+// (fading in with Reduce Motion). Screen readers hear the message as it appears, and the
+// action ("Undo") is its own button so VoiceOver and TalkBack can reach it.
 import { useEffect, useRef } from "react";
 import { Animated, Pressable, StyleSheet, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { announce, useReduceMotion } from "../lib/a11y";
 import { hideToast, useToast } from "../lib/toast";
 import { colors, radius, shadow, weight } from "../theme";
 
@@ -9,11 +12,17 @@ export default function Toast() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReduceMotion();
 
   useEffect(() => {
     if (!toast) return;
     y.setValue(0);
     Animated.spring(y, { toValue: 1, useNativeDriver: true }).start();
+    announce(
+      toast.action
+        ? `${toast.message}. ${toast.action.label} button available.`
+        : toast.message,
+    );
   }, [toast, y]);
 
   if (!toast) return null;
@@ -29,7 +38,7 @@ export default function Toast() {
             {
               translateY: y.interpolate({
                 inputRange: [0, 1],
-                outputRange: [20, 0],
+                outputRange: [reduceMotion ? 0 : 20, 0],
               }),
             },
           ],
@@ -39,8 +48,7 @@ export default function Toast() {
       <Pressable
         style={styles.toast}
         onPress={hideToast}
-        accessibilityRole="alert"
-        accessibilityLiveRegion="polite"
+        accessible={false}
       >
         <Text style={styles.message}>{toast.message}</Text>
         {toast.action && (
@@ -51,6 +59,7 @@ export default function Toast() {
             }}
             hitSlop={12}
             accessibilityRole="button"
+            accessibilityLabel={`${toast.action.label}: ${toast.message}`}
           >
             <Text style={styles.action}>{toast.action.label}</Text>
           </Pressable>

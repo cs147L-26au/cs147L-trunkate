@@ -4,11 +4,11 @@
 // It's gently alive by default: it bobs, blinks, flaps its ears, sways its trunk and
 // twinkles. Pass animated={false} to hold it still; it also holds still when the
 // phone's Reduce Motion setting is on.
+// Screen readers skip it unless it has an `onPress` (see lib/a11y.ts).
 // Tap it and it hops, wiggles its ears and pops a heart. Screens can make it cheer
 // the same way by changing `cheerKey` (Home does this when you check off a step).
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   Pressable,
@@ -16,6 +16,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { hidden, useReduceMotion } from "../lib/a11y";
 import { colors } from "../theme";
 
 type Props = {
@@ -51,19 +52,6 @@ const wave = (value: Animated.Value, duration: number) =>
       }),
     ]),
   );
-
-function useReduceMotion() {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduce);
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduce,
-    );
-    return () => sub.remove();
-  }, []);
-  return reduce;
-}
 
 // The idle animation values, each running on its own loop. Every elephant starts at a
 // random point so several on one screen don't move in lockstep.
@@ -214,13 +202,15 @@ export default function Mascot({
     transformOrigin: `${originX}% ${originY}%`,
   });
 
+  // Trunk is decoration unless tapping it does something (`onPress`), so screen readers
+  // skip it rather than stopping on every elephant. Tap-to-cheer still works by touch.
   return (
     <Pressable
       onPress={onPress ?? cheer}
       style={{ width: size, height: size }}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityHint={onPress ? undefined : "Tap to say hi"}
+      {...(onPress
+        ? { accessibilityRole: "button" as const, accessibilityLabel }
+        : hidden)}
     >
       {/* Ground shadow, shrinking a little as the elephant bobs up */}
       <Animated.View

@@ -1,5 +1,7 @@
 // "Your plan": the goal's steps, each with a pencil to edit it, plus "Edit goal" for the
 // name, deadline and time per day. Each step shows which weeks of the plan it covers.
+// An ongoing habit's steps are a repeating routine instead: no due dates or weeks, and
+// each shows when it was last done.
 // "Save plan" adds the plan to Today and Goals (or updates it if it's already there).
 // Shows a plan the LLM just generated or one already saved (both from planStore).
 // `step` in the params opens that step's editor right away.
@@ -30,7 +32,12 @@ import {
   commitmentLabel,
   currentStep,
   getPlan,
+  isOverdue,
+  isStepDone,
+  keepCompleted,
   newStepId,
+  overdueLabel,
+  repeats,
   savePlan,
   stepOrder,
   stepWeeks,
@@ -47,13 +54,27 @@ import {
   parseISODate,
   planLength,
   startOfDay,
-  toISODate,
 } from "../../lib/dates";
-import { isDone, useCompletions } from "../../data/completionStore";
+import { checkOffStep, reopenStep } from "../../data/checkOff";
+import { useCompletions } from "../../data/completionStore";
 import { showToast } from "../../lib/toast";
+import { announce } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 
-type Step = StepDraft & { id: string };
+type Step = StepDraft & { id: string; completedOn?: string };
+
+// "Completed 2 Dec", or undefined if the step isn't complete.
+const completedLabel = (completedOn?: string) => {
+  if (!completedOn) return undefined;
+  const d = parseISODate(completedOn);
+  return d ? `Completed ${formatShortDate(d)}` : "Completed";
+};
+
+// For a habit's task: "Last done 2 Dec", or undefined if it hasn't been done yet.
+const lastDoneLabel = (completedOn?: string) => {
+  const d = completedOn ? parseISODate(completedOn) : null;
+  return d ? `Last done ${formatShortDate(d)}` : undefined;
+};
 
 // Earliest due date first; steps without a date go last. Steps due the same day stay in
 // the order they were created. YYYY-MM-DD strings sort correctly as plain strings.
@@ -80,19 +101,9 @@ export default function PlanGoal() {
   const reminders = useReminders(goalId);
   // A new goal that hasn't been saved yet sets up reminders after "Save plan" instead.
   const isDraft = plan?.saved === false;
-  // Today's step, if it's been checked off today (fully or the 5-minute version).
-  // Steps whose due date has passed are shown as completed too (see the step list).
+  // The step being worked on: the first one not marked complete.
   const completions = useCompletions();
   const current = plan ? currentStep(plan) : undefined;
-  const todayStepId =
-    plan && current && isDone(completions, plan.id, toISODate(new Date()))
-      ? current.id
-      : undefined;
-  // True for the step being worked on that's still on after today: due after today,
-  // or the last step of an ongoing goal, which keeps going once its date passes.
-  const carriesOn = (stepId: string, due: Date | null) =>
-    stepId === current?.id &&
-    (!due || due > startOfDay(new Date()) || !plan?.deadline);
   // Check-ins made while each step was the one to do.
   const stepCheckIns = plan ? checkInsByStep(plan, completions) : new Map<string, number>();
   const checkInLabel = (stepId: string, started: boolean) => {
@@ -145,22 +156,30 @@ export default function PlanGoal() {
     if (!feedback.trim() || refining) return;
     setRefining(true);
     setRefineError(null);
+    announce("Reworking your plan");
     try {
       const result = await refinePlan(plan, steps, feedback);
-      // Steps keep their ids by position; extra ones get new ids.
+      // Steps keep their ids by position; extra ones get new ids. Unchanged steps stay
+      // complete.
       applyEdit(
         byDueDate(
-          result.steps.map((s, i) => ({
-            ...s,
-            id: steps[i]?.id ?? newStepId(),
-          })),
+          keepCompleted(
+            steps,
+            result.steps.map((s, i) => ({
+              ...s,
+              id: steps[i]?.id ?? newStepId(),
+            })),
+          ),
         ),
       );
       updateGoal(goalId, { warning: result.warning });
       setReply(result.reply);
+      announce(`Plan revised. ${result.reply}`);
       setFeedback("");
     } catch (e) {
-      setRefineError(e instanceof Error ? e.message : "Something went wrong.");
+      const message = e instanceof Error ? e.message : "Something went wrong.";
+      setRefineError(message);
+      announce(message);
     } finally {
       setRefining(false);
     }
@@ -190,6 +209,8 @@ export default function PlanGoal() {
   const editGoal = () =>
     router.push({ pathname: "/goal/edit", params: { goalId } });
   const perSession = commitmentLabel(plan);
+  // An ongoing habit's steps repeat, with no due dates (see repeats in planStore).
+  const habit = repeats(plan);
 
   return (
     <View style={styles.screen}>
@@ -205,7 +226,9 @@ export default function PlanGoal() {
         automaticallyAdjustKeyboardInsets
       >
         <View style={styles.intro}>
-          <Text style={styles.title}>{plan.goal}</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            {plan.goal}
+          </Text>
           <Text style={styles.meta}>
             {plan.deadline
               ? `${planLength(plan.createdAt, plan.deadline)} · ends ${formatShortDate(plan.deadline)}`
@@ -217,6 +240,8 @@ export default function PlanGoal() {
             hitSlop={8}
             style={styles.editGoal}
             accessibilityRole="button"
+            accessibilityLabel="Edit goal"
+            accessibilityHint="Change the goal’s name, deadline or time per day"
           >
             <Pencil color={colors.primary} size={14} />
             <Text style={styles.editGoalText}>Edit goal</Text>
@@ -238,7 +263,9 @@ export default function PlanGoal() {
         ) : null}
 
         <Card style={styles.feedback}>
-          <Text style={styles.feedbackTitle}>Want changes?</Text>
+          <Text style={styles.feedbackTitle} accessibilityRole="header">
+            Want changes?
+          </Text>
           <Text style={styles.hint}>
             Tell me in your own words and I’ll rework the steps.
           </Text>
@@ -252,8 +279,13 @@ export default function PlanGoal() {
             textAlignVertical="top"
             editable={!refining}
             accessibilityLabel="Feedback on your plan"
+            accessibilityHint="Tell Trunk in your own words, then choose Revise plan"
           />
-          {refineError && <Text style={styles.error}>{refineError}</Text>}
+          {refineError && (
+            <Text style={styles.error} accessibilityRole="alert">
+              {refineError}
+            </Text>
+          )}
           {refining ? (
             <View style={styles.refining}>
               <Text style={styles.hint}>Reworking your plan</Text>
@@ -271,9 +303,14 @@ export default function PlanGoal() {
 
         {reply && <TrunkSays message={reply} size={48} cheerKey={savedKey} />}
 
-        <Text style={styles.stepsHint}>Tap the pencil to edit any step.</Text>
+        <Text style={styles.stepsHint}>
+          {habit
+            ? "These tasks repeat: do one a day and they come round again. Tap the pencil to edit any task."
+            : "Tap the pencil to edit any step."}
+        </Text>
         {steps.map((s, i) => {
           const due = parseISODate(s.dueDate);
+          const done = isStepDone(plan, s);
           return (
             <NextStepCard
               key={s.id}
@@ -281,27 +318,47 @@ export default function PlanGoal() {
               title={s.title}
               detail={s.detail}
               weeks={stepWeeks(plan, i)}
-              checkIns={checkInLabel(
-                s.id,
-                // Started: its date has come, or it's the step being worked on now.
-                s.id === current?.id || (!!due && due < startOfDay(new Date())),
-              )}
-              // Done today but due later: it's back on tomorrow, so it stays readable
-              // (green check and "Done today", not crossed out). Due today or earlier:
-              // finished, so crossed out.
-              // (An ongoing goal's last step also carries on after its date.)
-              crossedOut={!(s.id === todayStepId && carriesOn(s.id, due))}
+              checkIns={
+                habit
+                  ? done
+                    ? undefined
+                    : lastDoneLabel(s.completedOn)
+                  : checkInLabel(
+                      s.id,
+                      // Started: its date has come, or it's the step being worked on now.
+                      s.id === current?.id ||
+                        (!!due && due < startOfDay(new Date())),
+                    )
+              }
               completedNote={
-                s.id === todayStepId
-                  ? "Done today"
-                  : due && due < startOfDay(new Date()) && !carriesOn(s.id, due)
-                    ? "Completed"
+                habit
+                  ? done
+                    ? "Done today"
+                    : undefined
+                  : completedLabel(s.completedOn)
+              }
+              // A habit's task done today comes round again, so it isn't crossed out.
+              crossedOut={!habit}
+              overdueNote={isOverdue(plan, s) ? overdueLabel(s) : undefined}
+              due={
+                habit
+                  ? `Repeats · ${perSession} a session`
+                  : due
+                    ? `Due ${formatShortDate(due)} · ${perSession} a session`
                     : undefined
               }
-              due={
-                due
-                  ? `Due ${formatShortDate(due)} · ${perSession} a session`
-                  : undefined
+              // A draft's steps can't be done yet; it isn't on Today until it's saved.
+              // Completing a step checks the goal off on Today too (data/checkOff.ts).
+              onToggleComplete={
+                isDraft
+                  ? undefined
+                  : () => {
+                      if (done) reopenStep(goalId, s.id);
+                      else checkOffStep(goalId, s.id);
+                      announce(
+                        `${s.title} marked ${done ? "not complete" : "complete"}`,
+                      );
+                    }
               }
               onEdit={() => setEditing(s.id)}
             />
@@ -313,6 +370,7 @@ export default function PlanGoal() {
           hitSlop={8}
           style={styles.add}
           accessibilityRole="button"
+          accessibilityLabel={habit ? "Add task" : "Add step"}
         >
           <Text style={styles.addText}>+ Add step</Text>
         </Pressable>
@@ -364,6 +422,7 @@ export default function PlanGoal() {
           editing !== null && (editing === "new" || editingStep !== null)
         }
         step={editingStep}
+        repeats={habit}
         onSave={saveStep}
         onDelete={deleteStep}
         onClose={() => setEditing(null)}

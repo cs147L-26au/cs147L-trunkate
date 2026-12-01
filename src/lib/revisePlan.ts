@@ -4,9 +4,9 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { Completion } from "../data/completionStore";
-import { newStepId, type Plan } from "../data/planStore";
+import { keepCompleted, newStepId, type Plan } from "../data/planStore";
 import { parseISODate, startOfDay, toISODate } from "./dates";
-import { askModel, StepSchema } from "./generatePlan";
+import { askModel, describeSteps, StepSchema } from "./generatePlan";
 import { pastWeek } from "./progress";
 
 export type ReviewInput = { reasons: string[]; notes: string };
@@ -24,6 +24,8 @@ Suggest a realistic adjustment so they can keep going:
 - Keep steps that are already past due exactly as they are.
 - Adjust upcoming steps: spread out work that slipped, make steps smaller if they're struggling,
   or keep the plan if they're on track. Don't move the last step past the deadline.
+- An ongoing habit (no deadline) has a routine of steps that repeat, with no due dates: adjust
+  the sessions themselves (shorter, easier or more varied) and set every dueDate to "".
 - Each step's work must still fit their commitment. Titles are the action itself in 2-6 words
   (never a time range); details are one sentence under 20 words.
 - If the week went well, celebrate it and keep or gently stretch the plan.
@@ -57,10 +59,7 @@ export async function revisePlan(
       `Commitment: ${plan.commitment}`,
       `Today: ${toISODate(today)}`,
       `Deadline: ${plan.deadline ? toISODate(plan.deadline) : "none (ongoing habit)"}`,
-      `Current plan:`,
-      ...plan.steps.map(
-        (s, i) => `${i + 1}. ${s.title} (due ${s.dueDate}): ${s.detail}`,
-      ),
+      ...describeSteps(plan.deadline, plan.steps),
       `The last 7 days (today last; it may not be finished yet):`,
       ...week,
       `How the week went (their picks): ${review.reasons.join(", ") || "nothing picked"}`,
@@ -72,16 +71,22 @@ export async function revisePlan(
     throw new Error("Couldn't read the suggestion. Please try again.");
 
   // Steps keep their ids by position so the review can mark what changed; extra steps
-  // get new ids. Due dates past the deadline are pulled back to it.
+  // get new ids. Due dates past the deadline are pulled back to it; an ongoing habit's
+  // steps keep the (unused) date they had, so only real changes are marked. Unchanged
+  // steps stay complete.
   const end = plan.deadline;
-  const steps = parsed.data.steps.map((s, i) => ({
-    ...s,
-    dueDate:
-      end && (parseISODate(s.dueDate) ?? end) > end
-        ? toISODate(end)
-        : s.dueDate,
-    id: plan.steps[i]?.id ?? newStepId(),
-  }));
+  const steps = keepCompleted(
+    plan.steps,
+    parsed.data.steps.map((s, i) => ({
+      ...s,
+      dueDate: !end
+        ? (plan.steps[i]?.dueDate ?? "")
+        : (parseISODate(s.dueDate) ?? end) > end
+          ? toISODate(end)
+          : s.dueDate,
+      id: plan.steps[i]?.id ?? newStepId(),
+    })),
+  );
   const changed =
     steps.length !== plan.steps.length ||
     steps.some((s, i) => stepChanged(plan.steps[i], s));

@@ -30,8 +30,13 @@ export default function JourneyCard({
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => pressed && { opacity: 0.85 }}
-      accessibilityRole="button"
-      accessibilityLabel={`${title}, time put in ${progressLabel}. Open plan`}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={`${title}. Time put in: ${progressLabel}. ${
+        currentIndex >= count - 1
+          ? "Every milestone reached"
+          : `${currentIndex} of ${count - 1} milestones reached, next at ${milestones[currentIndex + 1]}`
+      }.`}
+      accessibilityHint={onPress ? "Opens the plan" : undefined}
     >
       <Card style={styles.card}>
         <View style={styles.header}>

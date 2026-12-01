@@ -1,6 +1,8 @@
-// Walkthrough: four swipeable slides shown after every sign-in (after the first-name
-// prompt for new accounts). Settings → "Show walkthrough again" brings it back. The pictures are
+// Walkthrough: four swipeable slides shown once to a new account, right after signing up
+// (after the first-name prompt). Settings → "Show walkthrough again" brings it back. The pictures are
 // the app's own cards with sample content, so they look exactly like the real thing.
+// Screen readers only see the slide in view, hear each new slide read out, and skip the
+// sample pictures (except the checklist on slide 3, which you can try).
 import { useRef, useState, type ReactNode } from "react";
 import {
   Pressable,
@@ -16,6 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSettings } from "../data/settingsStore";
 import { setWalkthrough } from "../lib/session";
+import { announce, hidden } from "../lib/a11y";
 import { colors, radius, weight } from "../theme";
 import JourneyCard from "./home/JourneyCard";
 import type { CheckInKind } from "../data/completionStore";
@@ -46,7 +49,7 @@ function TryCheckOff() {
           },
         ]}
       />
-      <Text style={styles.tryIt}>
+      <Text style={styles.tryIt} accessibilityLiveRegion="polite">
         {checkIn ? "Nice! That’s how it works." : "Try it: tap the step"}
       </Text>
     </View>
@@ -60,11 +63,18 @@ export default function Walkthrough() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [page, setPage] = useState(0);
 
-  const slides: { title: string; body: string; picture: ReactNode }[] = [
+  // `decorative` pictures are sample cards, hidden from screen readers.
+  const slides: {
+    title: string;
+    body: string;
+    picture: ReactNode;
+    decorative?: boolean;
+  }[] = [
     {
       title: `Hi ${name}, welcome to Trunkate`,
       body: "Big goals feel easier one small step at a time. I’ll help you take them.",
       picture: <Mascot size={170} />,
+      decorative: true,
     },
     {
       title: "Tell me your goal",
@@ -85,6 +95,7 @@ export default function Walkthrough() {
           />
         </View>
       ),
+      decorative: true,
     },
     {
       title: "Check off today’s step",
@@ -104,16 +115,25 @@ export default function Walkthrough() {
           />
         </View>
       ),
+      decorative: true,
     },
   ];
   const last = page === slides.length - 1;
 
+  const goTo = (i: number) => {
+    if (i === page) return;
+    setPage(i);
+    announce(
+      `Page ${i + 1} of ${slides.length}. ${slides[i].title}. ${slides[i].body}`,
+    );
+  };
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
-    setPage(Math.round(e.nativeEvent.contentOffset.x / width));
-  const next = () =>
-    last
-      ? finish()
-      : scrollRef.current?.scrollTo({ x: (page + 1) * width, animated: true });
+    goTo(Math.round(e.nativeEvent.contentOffset.x / width));
+  const next = () => {
+    if (last) return finish();
+    scrollRef.current?.scrollTo({ x: (page + 1) * width, animated: true });
+    goTo(page + 1);
+  };
 
   return (
     <View
@@ -124,7 +144,12 @@ export default function Walkthrough() {
     >
       <View style={styles.top}>
         {!last && (
-          <Pressable onPress={finish} hitSlop={12} accessibilityRole="button">
+          <Pressable
+            onPress={finish}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Skip walkthrough"
+          >
             <Text style={styles.skip}>Skip</Text>
           </Pressable>
         )}
@@ -138,16 +163,32 @@ export default function Walkthrough() {
         onMomentumScrollEnd={onScroll}
         style={styles.pager}
       >
-        {slides.map((slide) => (
-          <View key={slide.title} style={[styles.slide, { width }]}>
-            <View style={styles.pictureArea}>{slide.picture}</View>
-            <Text style={styles.title}>{slide.title}</Text>
+        {slides.map((slide, i) => (
+          <View
+            key={slide.title}
+            style={[styles.slide, { width }]}
+            // Slides scrolled out of view stay hidden from screen readers.
+            {...(i === page ? {} : hidden)}
+          >
+            <View
+              style={styles.pictureArea}
+              {...(slide.decorative ? hidden : {})}
+            >
+              {slide.picture}
+            </View>
+            <Text style={styles.title} accessibilityRole="header">
+              {slide.title}
+            </Text>
             <Text style={styles.body}>{slide.body}</Text>
           </View>
         ))}
       </ScrollView>
 
-      <View style={styles.dots}>
+      <View
+        style={styles.dots}
+        accessible
+        accessibilityLabel={`Page ${page + 1} of ${slides.length}`}
+      >
         {slides.map((slide, i) => (
           <View
             key={slide.title}

@@ -12,6 +12,7 @@ import TimePickerModal, {
 } from "../../components/TimePickerModal";
 import { getSettings, updateSettings } from "../../data/settingsStore";
 import { syncAllReminders } from "../../lib/reminderSync";
+import { hidden } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 
 type Which = "start" | "end";
@@ -83,12 +84,15 @@ function TimeField({
 }) {
   return (
     <View>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label} {...hidden}>
+        {label}
+      </Text>
       <Pressable
         style={styles.field}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${label}, ${formatTime(time)}`}
+        accessibilityLabel={`Quiet hours ${label.toLowerCase()} at ${formatTime(time)}`}
+        accessibilityHint="Opens a time picker"
       >
         <Text style={styles.fieldText}>{formatTime(time)}</Text>
         <Clock size={24} />

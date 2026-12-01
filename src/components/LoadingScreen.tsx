@@ -11,14 +11,18 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { announce, hidden, useReduceMotion } from "../lib/a11y";
 import { colors, radius, weight } from "../theme";
 import Mascot from "./Mascot";
 
 export default function LoadingScreen({ title }: { title: string }) {
+  useEffect(() => announce(title), [title]);
   return (
     <View style={styles.screen}>
       <Mascot size={140} />
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        {title}
+      </Text>
       <BouncingDots />
     </View>
   );
@@ -27,8 +31,10 @@ export default function LoadingScreen({ title }: { title: string }) {
 // `style` adjusts the row, e.g. to drop the top margin when the dots sit beside text.
 export function BouncingDots({ style }: { style?: StyleProp<ViewStyle> }) {
   const dots = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
+  const reduceMotion = useReduceMotion();
 
   useEffect(() => {
+    if (reduceMotion) return;
     const bounce = (v: Animated.Value) =>
       Animated.sequence([
         Animated.timing(v, {
@@ -52,12 +58,18 @@ export function BouncingDots({ style }: { style?: StyleProp<ViewStyle> }) {
     );
     loop.start();
     return () => loop.stop();
-  }, [dots]);
+  }, [dots, reduceMotion]);
 
   return (
-    <View style={[styles.dots, style]} accessibilityLabel="Loading">
+    <View
+      style={[styles.dots, style]}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading"
+    >
       {dots.map((v, i) => (
         <Animated.View
+          {...hidden}
           key={i}
           style={[
             styles.dot,

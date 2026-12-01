@@ -1,6 +1,7 @@
 // A short message at the bottom of the screen, optionally with one action such as
 // "Undo". Shown by <Toast /> in the root layout; disappears after a few seconds.
 import { useSyncExternalStore } from "react";
+import { isScreenReaderOn } from "./a11y";
 
 export type ToastState = {
   id: number;
@@ -21,7 +22,9 @@ export function showToast(
   current = { id: nextId++, message, action };
   emit();
   clearTimeout(timer);
-  timer = setTimeout(hideToast, action ? 5000 : 3000);
+  // With a screen reader on, give time to hear the message and reach the action.
+  const ms = action ? 5000 : 3000;
+  timer = setTimeout(hideToast, isScreenReaderOn() ? ms * 2 : ms);
 }
 
 export function hideToast() {

@@ -1,15 +1,22 @@
 import { StyleSheet, Text, View } from "react-native";
+import { hidden } from "../lib/a11y";
 import { colors, radius, weight } from "../theme";
 
 type Props = { step: number; total: number };
 
 export default function StepIndicator({ step, total }: Props) {
   return (
-    <View style={styles.row}>
+    <View
+      style={styles.row}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Step ${step} of ${total}`}
+      accessibilityValue={{ min: 1, max: total, now: step }}
+    >
       <Text style={styles.label}>
         Step {step} of {total}
       </Text>
-      <View style={styles.dots}>
+      <View style={styles.dots} {...hidden}>
         {Array.from({ length: total }, (_, i) => (
           <View key={i} style={i < step ? styles.active : styles.inactive} />
         ))}

@@ -41,6 +41,16 @@ import {
 import { colors, radius, weight } from "../../theme";
 
 const ALL_DAYS = WEEKDAYS.map((d) => d.key);
+// Read out in full by screen readers ("Mon" can be read as "mon").
+const FULL_DAY_NAMES: Record<DayKey, string> = {
+  M: "Monday",
+  T: "Tuesday",
+  W: "Wednesday",
+  Th: "Thursday",
+  F: "Friday",
+  Sa: "Saturday",
+  Su: "Sunday",
+};
 
 export default function RemindersScreen() {
   const insets = useSafeAreaInsets();
@@ -129,30 +139,39 @@ export default function RemindersScreen() {
         />
 
         <View>
-          <Text style={formStyles.label}>Which days?</Text>
+          <Text style={formStyles.label} accessibilityRole="header">
+            Which days?
+          </Text>
           <View style={styles.chips}>
             {WEEKDAYS.map(({ key }) => (
               <Chip
                 key={key}
                 label={DAY_NAMES[key]}
+                accessibilityLabel={FULL_DAY_NAMES[key]}
                 filled
+                multiple
                 selected={days.includes(key)}
                 onPress={() => toggleDay(key)}
               />
             ))}
           </View>
           {days.length === 0 && (
-            <Text style={formStyles.hint}>Pick at least one day.</Text>
+            <Text style={formStyles.hint} accessibilityLiveRegion="polite">
+              Pick at least one day.
+            </Text>
           )}
         </View>
 
         <View>
-          <Text style={formStyles.label}>What time?</Text>
+          <Text style={formStyles.label} accessibilityRole="header">
+            What time?
+          </Text>
           <Pressable
             style={styles.timeField}
             onPress={() => setPickerOpen(true)}
             accessibilityRole="button"
             accessibilityLabel={`Reminder time, ${formatTime(time)}`}
+            accessibilityHint="Opens a time picker"
           >
             <Text style={styles.timeText}>{formatTime(time)}</Text>
             <Clock size={24} />
@@ -164,7 +183,7 @@ export default function RemindersScreen() {
         </View>
 
         {denied && (
-          <View style={styles.notice}>
+          <View style={styles.notice} accessibilityRole="alert">
             <Text style={styles.noticeText}>
               Notifications are turned off for this app. Turn them on in
               Settings, then try again.
@@ -173,6 +192,7 @@ export default function RemindersScreen() {
               onPress={() => Linking.openSettings()}
               hitSlop={8}
               accessibilityRole="button"
+              accessibilityHint="Opens this app’s settings on your phone"
             >
               <Text style={styles.link}>Open Settings</Text>
             </Pressable>
@@ -188,6 +208,9 @@ export default function RemindersScreen() {
             busy ? "Saving…" : existing ? "Save reminders" : "Turn on reminders"
           }
           disabled={days.length === 0 || busy}
+          accessibilityHint={
+            days.length === 0 ? "Pick at least one day first" : undefined
+          }
           onPress={turnOn}
         />
         {nextStep && (

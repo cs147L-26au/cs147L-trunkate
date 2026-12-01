@@ -52,6 +52,7 @@ export default function NewGoal() {
           <PrimaryButton
             title="Break it down"
             disabled={!!missing}
+            accessibilityHint={missing || "Trunk turns your goal into small steps"}
             onPress={() =>
               values.commitment &&
               router.push({

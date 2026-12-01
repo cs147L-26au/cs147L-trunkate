@@ -18,7 +18,10 @@ export default function TabBar({
   const activeRoute = state.routes[state.index]?.name;
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+    <View
+      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) }]}
+      accessibilityRole="tablist"
+    >
       {tabs.map(({ route, label, Icon }) => {
         const target = state.routes.find((r) => r.name === route);
         const active = route === activeRoute;
@@ -28,6 +31,7 @@ export default function TabBar({
             onPress={() => target && navigateToTab(target.key)}
             style={styles.tab}
             accessibilityRole="tab"
+            accessibilityLabel={label}
             accessibilityState={{ selected: active, disabled: !target }}
           >
             {/* Icon with its name underneath; the active tab sits in a lavender highlight */}

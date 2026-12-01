@@ -44,7 +44,9 @@ export default function Help() {
         <TrunkSays message="Hi, I’m Trunk! Big goals are easier in small steps. Here’s how we’ll get there together." />
         {TOPICS.map((t) => (
           <Card key={t.title} style={styles.card}>
-            <Text style={styles.title}>{t.title}</Text>
+            <Text style={styles.title} accessibilityRole="header">
+              {t.title}
+            </Text>
             <Text style={styles.body}>{t.body}</Text>
           </Card>
         ))}
