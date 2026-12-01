@@ -305,7 +305,7 @@ export default function PlanGoal() {
 
         <Text style={styles.stepsHint}>
           {habit
-            ? "These tasks repeat: do one a day and they come round again. Tap the pencil to edit any task."
+            ? "These tasks repeat: do one a day and they come around again. Tap the pencil to edit any task."
             : "Tap the pencil to edit any step."}
         </Text>
         {steps.map((s, i) => {
@@ -337,7 +337,7 @@ export default function PlanGoal() {
                     : undefined
                   : completedLabel(s.completedOn)
               }
-              // A habit's task done today comes round again, so it isn't crossed out.
+              // A habit's task done today comes around again, so it isn't crossed out.
               crossedOut={!habit}
               overdueNote={isOverdue(plan, s) ? overdueLabel(s) : undefined}
               due={
