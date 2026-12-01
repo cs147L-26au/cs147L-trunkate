@@ -129,7 +129,7 @@ export default function TodayScreen() {
     (n, plan) => n + plan.steps.filter((s) => isOverdue(plan, s)).length,
     0,
   );
-  const overdueText = `${overdueCount} overdue step${overdueCount === 1 ? "" : "s"} to catch up on`;
+  const overdueText = `${overdueCount} step${overdueCount === 1 ? "" : "s"} overdue`;
 
   // Weekly review: done this week (since Monday)? Otherwise it stands out Fri–Sun.
   const now = startOfDay(new Date());

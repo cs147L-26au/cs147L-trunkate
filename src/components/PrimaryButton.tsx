@@ -2,12 +2,12 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import { colors, radius, weight } from "../theme";
 
 // "secondary" is a softer lavender button, for when a screen already has a solid purple
-// action (like Home's + button).
+// action (like Home's + button). "danger" is red, for actions that delete something.
 type Props = {
   title: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "danger";
   accessibilityHint?: string; // what happens on tap, when the title doesn't say
 };
 
@@ -26,6 +26,7 @@ export default function PrimaryButton({
       style={({ pressed }) => [
         styles.button,
         secondary && styles.secondary,
+        variant === "danger" && styles.danger,
         disabled && (secondary ? styles.secondaryDisabled : styles.disabled),
         pressed && { opacity: 0.85 },
       ]}
@@ -53,6 +54,7 @@ const styles = StyleSheet.create({
   },
   disabled: { backgroundColor: colors.lavenderDeep },
   secondary: { backgroundColor: colors.lavender },
+  danger: { backgroundColor: colors.danger },
   secondaryDisabled: { opacity: 0.5 },
   secondaryLabel: { color: colors.heading },
   label: {

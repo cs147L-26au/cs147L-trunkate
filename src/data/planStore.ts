@@ -198,6 +198,15 @@ export function useReminders(goalId: string): Reminders | undefined {
   );
 }
 
+// Takes one goal's plan and reminders out of memory (see data/deleteGoal.ts, which also
+// deletes the rows and notifications).
+export function removePlan(id: string) {
+  plans.delete(id);
+  remindersByGoal.delete(id);
+  emit();
+  reminderListeners.forEach((l) => l());
+}
+
 // Empties plans and reminders in memory (Start over deletes the rows and notifications).
 export function clearPlanStore() {
   plans.clear();
@@ -233,7 +242,7 @@ export function setStepCompleted(planId: string, stepId: string, done: boolean) 
 
 // An ongoing goal (no deadline) is a habit: its steps are a routine that repeats, with no
 // due dates. Each one is done for the day it's checked off (`completedOn` is when it was
-// last done) and comes round again after the others.
+// last done) and comes around again after the others.
 export const repeats = (plan: Pick<Plan, "deadline">) => !plan.deadline;
 
 // True if the step is complete: for good on a goal with a deadline, or for today on an
