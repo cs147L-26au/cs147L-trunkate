@@ -8,7 +8,7 @@ import { Pencil } from "../../components/Icons";
 import ScreenFooter from "../../components/ScreenFooter";
 import ScreenHeader from "../../components/ScreenHeader";
 import StepEditModal from "../../components/StepEditModal";
-import { getPlan, updateSteps } from "../../data/planStore";
+import { getPlan, repeats, updateSteps } from "../../data/planStore";
 import { formatShortDate, parseISODate } from "../../lib/dates";
 import { reviewSession, stepChanged } from "../../lib/revisePlan";
 import { showToast } from "../../lib/toast";
@@ -41,6 +41,10 @@ export default function UpdatedPlan() {
   const kept = new Set(steps.map((s) => s.id));
   const removedSteps = plan.steps.filter((s) => !kept.has(s.id));
   const editingStep = steps.find((s) => s.id === editing) ?? null;
+  // An ongoing habit's tasks repeat, with no due dates to show.
+  const habit = repeats(plan);
+  const dueChanged = (old: { dueDate: string }, step: { dueDate: string }) =>
+    !habit && old.dueDate !== step.dueDate;
 
   const apply = () => {
     updateSteps(goalId, steps);
@@ -54,7 +58,10 @@ export default function UpdatedPlan() {
     <View style={styles.screen}>
       <ScreenHeader title="Updated plan" subtitle={plan.goal} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.intro}>
+        <Text
+          style={styles.intro}
+          accessibilityLabel="Here’s what would change. Changed steps say what they were before."
+        >
           Here’s what would change. Old values are crossed out.
         </Text>
         <View style={styles.list}>
@@ -62,6 +69,23 @@ export default function UpdatedPlan() {
             const old = before.get(step.id);
             const isNew = !old;
             const changed = !!old && stepChanged(old, step);
+            // Screen readers can't see crossed-out text, so the row says what was there.
+            const was = changed
+              ? [
+                  old.title !== step.title && old.title,
+                  old.detail !== step.detail && old.detail,
+                  dueChanged(old, step) && dueText(old.dueDate),
+                ].filter(Boolean)
+              : [];
+            const label = [
+              isNew ? "New step" : changed ? "Changed step" : `Step ${i + 1}`,
+              step.title,
+              step.detail,
+              !habit && dueText(step.dueDate),
+              was.length > 0 && `Was: ${was.join(". ")}`,
+            ]
+              .filter(Boolean)
+              .join(". ");
             return (
               <View
                 key={step.id}
@@ -72,7 +96,7 @@ export default function UpdatedPlan() {
                   (isNew || changed) && styles.highlight,
                 ]}
               >
-                <View style={styles.text}>
+                <View style={styles.text} accessible accessibilityLabel={label}>
                   {(isNew || changed) && (
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>
@@ -90,17 +114,19 @@ export default function UpdatedPlan() {
                     </Text>
                   )}
                   <Text style={styles.detail}>{step.detail}</Text>
-                  <View style={styles.dueRow}>
-                    {changed && old.dueDate !== step.dueDate && (
-                      <Text style={[styles.old, styles.oldDue]}>
-                        {dueText(old.dueDate)}
-                      </Text>
-                    )}
-                    {changed && old.dueDate !== step.dueDate && (
-                      <Text style={styles.arrow}>→</Text>
-                    )}
-                    <Text style={styles.due}>{dueText(step.dueDate)}</Text>
-                  </View>
+                  {!habit && (
+                    <View style={styles.dueRow}>
+                      {changed && dueChanged(old, step) && (
+                        <Text style={[styles.old, styles.oldDue]}>
+                          {dueText(old.dueDate)}
+                        </Text>
+                      )}
+                      {changed && dueChanged(old, step) && (
+                        <Text style={styles.arrow}>→</Text>
+                      )}
+                      <Text style={styles.due}>{dueText(step.dueDate)}</Text>
+                    </View>
+                  )}
                 </View>
                 <Pressable
                   onPress={() => setEditing(step.id)}
@@ -116,7 +142,11 @@ export default function UpdatedPlan() {
           })}
         </View>
         {removedSteps.length > 0 && (
-          <View style={styles.removed}>
+          <View
+            style={styles.removed}
+            accessible
+            accessibilityLabel={`Removed: ${removedSteps.map((s) => s.title).join(", ")}`}
+          >
             <Text style={styles.removedLabel}>Removed</Text>
             {removedSteps.map((s) => (
               <Text key={s.id} style={styles.old}>
@@ -132,6 +162,7 @@ export default function UpdatedPlan() {
           }}
           hitSlop={10}
           accessibilityRole="button"
+          accessibilityHint="Goes back without changing your plan"
           style={styles.keep}
         >
           <Text style={styles.keepText}>Keep my plan</Text>
@@ -142,6 +173,7 @@ export default function UpdatedPlan() {
       <StepEditModal
         visible={editingStep !== null}
         step={editingStep}
+        repeats={habit}
         onSave={(draft) => {
           setSteps(
             steps.map((s) => (s.id === editing ? { ...s, ...draft } : s)),

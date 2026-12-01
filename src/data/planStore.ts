@@ -24,6 +24,7 @@ export type Reminders = {
 
 // A step is complete only once the person marks it complete (`completedOn`, YYYY-MM-DD).
 // Past its due date without that, it's overdue, and it can still be completed late.
+// Steps of an ongoing habit repeat instead (see `repeats`).
 export type Step = PlanStep & { id: string; completedOn?: string };
 
 export type Plan = {
@@ -230,8 +231,20 @@ export function setStepCompleted(planId: string, stepId: string, done: boolean) 
   );
 }
 
-// True if the step's due date has passed and it hasn't been marked complete.
-export function isOverdue(step: Step, today = new Date()) {
+// An ongoing goal (no deadline) is a habit: its steps are a routine that repeats, with no
+// due dates. Each one is done for the day it's checked off (`completedOn` is when it was
+// last done) and comes round again after the others.
+export const repeats = (plan: Pick<Plan, "deadline">) => !plan.deadline;
+
+// True if the step is complete: for good on a goal with a deadline, or for today on an
+// ongoing habit.
+export const isStepDone = (plan: Plan, step: Step, today = new Date()) =>
+  repeats(plan) ? step.completedOn === toISODate(today) : !!step.completedOn;
+
+// True if the step's due date has passed and it hasn't been marked complete. Steps of an
+// ongoing habit are never overdue.
+export function isOverdue(plan: Plan, step: Step, today = new Date()) {
+  if (repeats(plan)) return false;
   const due = parseISODate(step.dueDate);
   return !step.completedOn && due != null && due < startOfDay(today);
 }
@@ -254,15 +267,19 @@ export function keepCompleted(before: Step[], after: Step[]): Step[] {
   });
 }
 
-// The step to work on today: the first one not marked complete, even if it's overdue,
-// so a missed step stays on Today until it's caught up.
-// Once every step is complete, an ongoing habit keeps its last step on Today; a goal
-// with a deadline has nothing left (undefined).
+// The step to work on today. For a goal with a deadline, the first one not marked
+// complete, even if it's overdue, so a missed step stays on Today until it's caught up;
+// once every step is complete there's nothing left (undefined).
+// For an ongoing habit, the next one in the routine: the step after the one done most
+// recently, going back to the first after the last.
 export function currentStep(plan: Plan) {
-  return (
-    plan.steps.find((s) => !s.completedOn) ??
-    (plan.deadline ? undefined : plan.steps.at(-1))
-  );
+  if (!repeats(plan)) return plan.steps.find((s) => !s.completedOn);
+  let last = -1;
+  plan.steps.forEach((s, i) => {
+    if (s.completedOn && (last < 0 || s.completedOn >= plan.steps[last].completedOn!))
+      last = i;
+  });
+  return plan.steps[(last + 1) % plan.steps.length];
 }
 
 // The step a reminder or check-in is about: today's step, or the plan's last step once
@@ -285,8 +302,10 @@ export function usePlan(id: string): Plan | undefined {
 }
 
 // "Weeks 2–4": the part of the plan step i covers, from the day after the previous step
-// is due (or the day the goal was made) to its own due date.
+// is due (or the day the goal was made) to its own due date. None for an ongoing habit,
+// whose steps repeat.
 export function stepWeeks(plan: Plan, i: number) {
+  if (repeats(plan)) return undefined;
   const due = parseISODate(plan.steps[i]?.dueDate ?? "");
   if (!due) return undefined;
   const prev = i > 0 ? parseISODate(plan.steps[i - 1].dueDate) : null;

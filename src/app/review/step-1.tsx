@@ -19,6 +19,20 @@ import { colors, radius, weight } from "../../theme";
 const GOOD = ["Went well", "Ahead of plan"];
 const HARD = ["Busy", "Tired", "Too hard", "Weather", "Forgot", "Other"];
 
+// One day of the recap in words, for screen readers.
+const dayWord = (d: { active: boolean; kind?: string; isToday: boolean }) =>
+  d.kind === "done"
+    ? "done"
+    : d.kind === "short"
+      ? "5-minute version"
+      : d.kind === "moved"
+        ? "moved"
+        : !d.active
+          ? d.isToday
+            ? "not yet"
+            : "no step"
+          : "missed";
+
 export default function ReviewStepOne() {
   const plans = useSavedPlans();
   const completions = useCompletions();
@@ -70,12 +84,19 @@ export default function ReviewStepOne() {
           }
         />
 
-        <Text style={formStyles.label}>Your last 7 days</Text>
+        <Text style={formStyles.label} accessibilityRole="header">
+          Your last 7 days
+        </Text>
         <Card style={styles.recap}>
           {weeks.map(({ plan, days, done, active }, i) => (
             <View
               key={plan.id}
               style={[styles.recapRow, i > 0 && styles.divider]}
+              // Read as one line: the goal, the count, then each day in words.
+              accessible
+              accessibilityLabel={`${plan.goal}: ${done} of ${active} days. ${days
+                .map((d) => `${d.isToday ? "Today" : d.label} ${dayWord(d)}`)
+                .join(", ")}`}
             >
               <View style={styles.recapHead}>
                 <Text style={styles.recapGoal} numberOfLines={1}>
@@ -108,7 +129,9 @@ export default function ReviewStepOne() {
           ))}
         </Card>
 
-        <Text style={styles.question}>How did this week go?</Text>
+        <Text style={styles.question} accessibilityRole="header">
+          How did this week go?
+        </Text>
         <Text style={[formStyles.hint, { marginTop: -8 }]}>
           Pick any that fit.
         </Text>
@@ -124,12 +147,15 @@ export default function ReviewStepOne() {
         </View>
 
         <View>
-          <Text style={formStyles.label}>Anything else?</Text>
+          <Text style={formStyles.label} accessibilityRole="header">
+            Anything else?
+          </Text>
           <TextInput
             style={styles.input}
             value={notes}
             onChangeText={setNotes}
             placeholder="Optional, e.g. I have exams next week"
+            accessibilityLabel="Anything else about your week? Optional"
             placeholderTextColor={colors.muted}
             multiline
             textAlignVertical="top"

@@ -1,10 +1,13 @@
 // This week, Monday to Sunday. Each day shows how many of the goals active that day were
 // finished ("2/3" when partly done). Goals moved to the next day don't count for the day.
 // Tap a day to see each goal's check-in underneath. Today is selected to begin with.
+// Screen readers hear each day as "Monday, November 24, today: 2 of 3 goals done"; the
+// colour legend is left out since the words already say it.
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import type { WeekDay } from "../../lib/progress";
 import { parseISODate } from "../../lib/dates";
+import { hidden } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { Check } from "../Icons";
@@ -18,6 +21,9 @@ export default function WeekCard({ days }: { days: WeekDay[] }) {
 
   return (
     <Card>
+      <Text style={styles.srOnly} accessibilityRole="header">
+        This week
+      </Text>
       <View style={styles.row}>
         {days.map((d) => (
           <Pressable
@@ -26,7 +32,8 @@ export default function WeekCard({ days }: { days: WeekDay[] }) {
             style={styles.column}
             accessibilityRole="button"
             accessibilityState={{ selected: d.iso === selected }}
-            accessibilityLabel={`${d.label}: ${describe(d)}`}
+            accessibilityLabel={`${longDate(d.iso)}${d.status === "today" ? ", today" : ""}: ${describe(d)}`}
+            accessibilityHint="Shows each goal for this day below"
           >
             <Text
               style={[styles.dayLabel, d.iso === selected && styles.dayLabelOn]}
@@ -50,7 +57,18 @@ export default function WeekCard({ days }: { days: WeekDay[] }) {
             · {day.doneCount} of {day.goals.length} done
           </Text>
           {day.goals.map((g) => (
-            <View key={g.title} style={styles.detailRow}>
+            <View
+              key={g.title}
+              style={styles.detailRow}
+              accessible
+              accessibilityLabel={`${g.title}: ${
+                g.kind === "done"
+                  ? "done"
+                  : g.kind === "short"
+                    ? "did a 5-minute version"
+                    : "not done"
+              }`}
+            >
               <Text style={[styles.mark, markStyle(g.kind)]}>
                 {g.kind === "done" ? "✓" : g.kind === "short" ? "½" : "·"}
               </Text>
@@ -63,7 +81,7 @@ export default function WeekCard({ days }: { days: WeekDay[] }) {
         </View>
       )}
 
-      <View style={styles.legend}>
+      <View style={styles.legend} {...hidden}>
         <LegendItem label="Done" dot={{ backgroundColor: colors.green }} />
         <LegendItem
           label="Partly"
@@ -84,7 +102,19 @@ export default function WeekCard({ days }: { days: WeekDay[] }) {
 }
 
 const describe = (d: WeekDay) =>
-  d.goals.length ? `${d.doneCount} of ${d.goals.length} done` : d.status;
+  d.goals.length
+    ? `${d.doneCount} of ${d.goals.length} goal${d.goals.length === 1 ? "" : "s"} done${d.status === "missed" ? ", missed" : ""}`
+    : d.status === "upcoming"
+      ? "no goals yet"
+      : "nothing due";
+
+// "Monday, November 24" for the day buttons.
+const longDate = (iso: string) =>
+  parseISODate(iso)?.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }) ?? iso;
 
 const markStyle = (kind: string | undefined) => ({
   color: kind === "done" || kind === "short" ? colors.green : colors.muted,
@@ -149,6 +179,8 @@ function LegendItem({ label, dot }: { label: string; dot: ViewStyle }) {
 }
 
 const styles = StyleSheet.create({
+  // Read by screen readers only (a heading for the card), not shown.
+  srOnly: { position: "absolute", width: 1, height: 1, opacity: 0 },
   row: { flexDirection: "row", justifyContent: "space-between" },
   column: { alignItems: "center", gap: 8 },
   dayLabel: { fontSize: 14, fontWeight: weight.regular, color: colors.muted },

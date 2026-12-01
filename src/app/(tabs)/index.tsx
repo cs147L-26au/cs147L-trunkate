@@ -103,7 +103,7 @@ export default function TodayScreen() {
         goal: plan.goal,
         duration: commitmentLabel(plan),
         checkIn: current,
-        overdue: isOverdue(step) ? overdueLabel(step) : undefined,
+        overdue: isOverdue(plan, step) ? overdueLabel(step) : undefined,
         onToggle: () =>
           current ? undoCheckOff(plan.id) : checkIn(plan.id, step, "done"),
         onShort: () => checkIn(plan.id, step, "short"),
@@ -119,7 +119,7 @@ export default function TodayScreen() {
   // Every overdue step across goals, not just the ones on Today's rows: catching up one
   // can leave others waiting. The callout above the checklist points to Goals for which.
   const overdueCount = plans.reduce(
-    (n, plan) => n + plan.steps.filter((s) => isOverdue(s)).length,
+    (n, plan) => n + plan.steps.filter((s) => isOverdue(plan, s)).length,
     0,
   );
   const overdueText = `${overdueCount} overdue step${overdueCount === 1 ? "" : "s"} to catch up on`;
@@ -152,7 +152,16 @@ export default function TodayScreen() {
         ]}
       >
         <View style={styles.header}>
-          <View style={{ flex: 1 }}>
+          {/* Read as one heading: "Hi Alex, Monday, December 1". */}
+          <View
+            style={{ flex: 1 }}
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={`Hi ${displayName}, ${new Date().toLocaleDateString(
+              undefined,
+              { weekday: "long", month: "long", day: "numeric" },
+            )}`}
+          >
             <Text style={styles.date}>
               {new Date().toLocaleDateString(undefined, {
                 weekday: "long",
@@ -169,6 +178,7 @@ export default function TodayScreen() {
             style={styles.avatar}
             accessibilityRole="button"
             accessibilityLabel="My information"
+            accessibilityHint="Change your first name"
           >
             <Text style={styles.avatarText}>
               {displayName.charAt(0).toUpperCase()}
@@ -220,7 +230,9 @@ export default function TodayScreen() {
 
         {checklist.length > 0 && (
           <>
-            <Text style={styles.sectionLabel}>Today’s tasks</Text>
+            <Text style={styles.sectionLabel} accessibilityRole="header">
+              Today’s tasks
+            </Text>
             {overdueCount > 0 && (
               <Pressable
                 onPress={() => router.navigate("/goals")}
@@ -243,7 +255,9 @@ export default function TodayScreen() {
 
         {plans.length > 0 && (
           <>
-            <Text style={styles.sectionLabel}>Your journeys</Text>
+            <Text style={styles.sectionLabel} accessibilityRole="header">
+              Your journeys
+            </Text>
             {plans.map((plan) => {
               const { stepsDone, ...props } = journey(plan, completions);
               return (
@@ -266,7 +280,12 @@ export default function TodayScreen() {
         {plans.length > 0 &&
           (reviewedThisWeek ? (
             <View style={styles.reviewed}>
-              <Text style={styles.reviewedText}>✓ Reviewed this week</Text>
+              <Text
+                style={styles.reviewedText}
+                accessibilityLabel="Reviewed this week"
+              >
+                ✓ Reviewed this week
+              </Text>
             </View>
           ) : (
             !endOfWeek && (

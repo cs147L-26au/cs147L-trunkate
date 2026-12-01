@@ -8,6 +8,7 @@ import Mascot from "../../components/Mascot";
 import PrimaryButton from "../../components/PrimaryButton";
 import { newStepId, saveDraft } from "../../data/planStore";
 import { generatePlan } from "../../lib/generatePlan";
+import { announce } from "../../lib/a11y";
 import { colors, weight } from "../../theme";
 
 type Params = {
@@ -43,12 +44,13 @@ export default function GoalLoading() {
         });
       })
       .catch((e: unknown) => {
-        if (!cancelled)
-          setError(
-            e instanceof Error
-              ? e.message
-              : "Something went wrong. Try again and contact us if it does not improve.",
-          );
+        if (cancelled) return;
+        const message =
+          e instanceof Error
+            ? e.message
+            : "Something went wrong. Try again and contact us if it does not improve.";
+        setError(message);
+        announce(`Hmm, that didn’t work. ${message}`);
       });
 
     return () => {
@@ -62,7 +64,9 @@ export default function GoalLoading() {
       <Mascot size={120} />
       {error ? (
         <>
-          <Text style={styles.title}>Hmm, that didn’t work</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            Hmm, that didn’t work
+          </Text>
           <Text style={styles.error}>{error}</Text>
           <View style={styles.actions}>
             <PrimaryButton
@@ -73,6 +77,7 @@ export default function GoalLoading() {
               onPress={() => router.back()}
               hitSlop={8}
               accessibilityRole="button"
+              accessibilityHint="Goes back to change your goal"
               style={{ alignSelf: "center" }}
             >
               <Text style={styles.link}>Edit goal</Text>
@@ -81,7 +86,9 @@ export default function GoalLoading() {
         </>
       ) : (
         <>
-          <Text style={styles.title}>Trunkating your goal…</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            Trunkating your goal…
+          </Text>
           <Text style={styles.error}>
             I’m breaking it into small steps that fit your day.
           </Text>

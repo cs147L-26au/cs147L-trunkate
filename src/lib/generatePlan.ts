@@ -16,10 +16,11 @@ const MODEL = "openai/gpt-6-luna";
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 const TIMEOUT_MS = 60_000;
 
+// dueDate is "" for an ongoing habit's steps, which repeat.
 export const StepSchema = z.object({
   title: z.string().min(1),
   detail: z.string(),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  dueDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/),
 });
 
 const PlanSchema = z.object({
@@ -33,29 +34,37 @@ const SYSTEM = `You are Trunkate, a coach who turns one specific goal into a spe
 Given a goal, a deadline (or "none" for an ongoing habit) and how much time per day the person
 can give, return 4 to 7 steps in order.
 
+An ongoing habit has no end, so its steps are a routine that repeats instead of milestones:
+each step is one day's session, they do the next one each day and start again after the last.
+Make every step a complete session on its own (no one-off set-up step, nothing that builds to
+a finish), with enough variety that the routine stays interesting. Its dueDate is "".
+
 Make every step specific to THIS goal, never generic:
 - Name the real thing to do: distances, reps, pages, dollar amounts, named techniques,
   tools, apps, books or places that fit the goal. "Run 3 x 1 mile at an easy pace" beats "Start running".
 - Each step has a clear way to know it's done (a number reached, a thing made, a session finished).
-- Each step builds on the last, so progress is visible: say what's harder or new compared to before.
+- With a deadline, each step builds on the last, so progress is visible: say what's harder or new
+  compared to before.
 - Never use filler steps like "Stay consistent", "Track your progress", "Stay motivated",
   "Review your plan" or "Keep going". Every step must be real work toward the goal.
-- The first step gets them set up with the exact gear, accounts or materials this goal needs.
+- With a deadline, the first step gets them set up with the exact gear, accounts or materials
+  this goal needs.
 - Each step's work must fit the stated time per day.
 
 Format:
 - The title IS the action, 2-6 words ("Run 3 miles nonstop"). Never a time range like "Weeks 3–6";
   the app shows which weeks a step covers on its own.
 - Details are one plain sentence, under 20 words, saying exactly what to do in a session.
-- Due dates are spread out from today to the deadline; the last step is due on the deadline.
-  For an ongoing habit (no deadline), spread the steps over the next 12 weeks as milestones.
+- With a deadline, due dates are spread out from today to the deadline; the last step is due on
+  the deadline. An ongoing habit's steps have no due date: dueDate is "".
 
 Be honest about time: if the time per day is clearly too little to reach the goal safely by
 the deadline, still make the best plan you can, and set "warning" to one friendly sentence
 suggesting more time per day or a later deadline. Otherwise set "warning" to "".
 
 Reply with only a JSON object, no other text, in exactly this shape:
-{"warning": "", "steps": [{"title": "Get your running gear", "detail": "Buy running shoes, install Strava and map a flat 1-mile loop near home.", "dueDate": "YYYY-MM-DD"}]}`;
+{"warning": "", "steps": [{"title": "Get your running gear", "detail": "Buy running shoes, install Strava and map a flat 1-mile loop near home.", "dueDate": "YYYY-MM-DD"}]}
+(For an ongoing habit, every "dueDate" is "".)`;
 
 // Used after the first plan: the person's feedback in their own words, applied to the
 // current steps. Same rules as SYSTEM, plus a short reply about what changed.
@@ -64,7 +73,8 @@ You already made a plan and the person has feedback. Rewrite the plan to follow 
 feedback closely, keeping what they didn't ask to change. Return the whole plan.
 
 Reply with only a JSON object, no other text, in exactly this shape:
-{"reply": "One friendly sentence under 25 words saying what you changed.", "warning": "", "steps": [{"title": "…", "detail": "…", "dueDate": "YYYY-MM-DD"}]}`;
+{"reply": "One friendly sentence under 25 words saying what you changed.", "warning": "", "steps": [{"title": "…", "detail": "…", "dueDate": "YYYY-MM-DD"}]}
+(For an ongoing habit, every "dueDate" is "".)`;
 
 // Free models sometimes wrap JSON in ``` fences or add a sentence around it.
 function extractJSON(text: string): unknown {
@@ -146,6 +156,31 @@ const describeGoal = (input: GoalInput) => [
   `Deadline: ${input.deadline ? toISODate(input.deadline) : "none (ongoing habit)"}`,
 ];
 
+// The current steps for a prompt. With a deadline: each step's due date and whether it's
+// complete (complete steps must stay as they are). An ongoing habit's steps repeat, so
+// they're listed as its routine, without dates.
+export function describeSteps(
+  deadline: Date | null,
+  steps: (PlanStep & { completedOn?: string })[],
+) {
+  return deadline
+    ? [
+        "Current plan (steps marked completed are already done: keep them exactly as they are):",
+        ...steps.map(
+          (s, i) =>
+            `${i + 1}. ${s.title} (due ${s.dueDate}${s.completedOn ? ", completed" : ""}): ${s.detail}`,
+        ),
+      ]
+    : [
+        "Current routine (an ongoing habit: these steps repeat, with no due dates):",
+        ...steps.map((s, i) => `${i + 1}. ${s.title}: ${s.detail}`),
+      ];
+}
+
+// Ongoing habits' steps have no due dates, even if the model added some.
+const fitDates = (deadline: Date | null, steps: PlanStep[]) =>
+  deadline ? steps : steps.map((s) => ({ ...s, dueDate: "" }));
+
 // The steps, plus a warning ("" if none) when the time per day looks too tight.
 export async function generatePlan(
   input: GoalInput,
@@ -154,7 +189,10 @@ export async function generatePlan(
   const parsed = PlanSchema.safeParse(reply);
   if (!parsed.success)
     throw new Error("Couldn't read the plan. Please try again.");
-  return { steps: parsed.data.steps, warning: parsed.data.warning ?? "" };
+  return {
+    steps: fitDates(input.deadline, parsed.data.steps),
+    warning: parsed.data.warning ?? "",
+  };
 }
 
 const RefineSchema = z.object({
@@ -174,16 +212,16 @@ export async function refinePlan(
     REFINE,
     [
       ...describeGoal(input),
-      "Current plan (steps marked completed are already done: keep them exactly as they are):",
-      ...steps.map(
-        (s, i) =>
-          `${i + 1}. ${s.title} (due ${s.dueDate}${s.completedOn ? ", completed" : ""}): ${s.detail}`,
-      ),
+      ...describeSteps(input.deadline, steps),
       `Feedback: ${feedback.trim()}`,
     ].join("\n"),
   );
   const parsed = RefineSchema.safeParse(reply);
   if (!parsed.success)
     throw new Error("Couldn't read the new plan. Please try again.");
-  return { ...parsed.data, warning: parsed.data.warning ?? "" };
+  return {
+    ...parsed.data,
+    steps: fitDates(input.deadline, parsed.data.steps),
+    warning: parsed.data.warning ?? "",
+  };
 }

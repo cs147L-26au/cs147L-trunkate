@@ -14,8 +14,10 @@ import NextStepCard from "../../components/upcoming/NextStepCard";
 import { checkOffStep } from "../../data/checkOff";
 import { useCompletions } from "../../data/completionStore";
 import {
+  currentStep,
   isOverdue,
   overdueLabel,
+  repeats,
   stepWeeks,
   useSavedPlans,
   type Plan,
@@ -43,6 +45,7 @@ type ListView = "upcoming" | "done";
 export default function GoalsScreen() {
   const insets = useSafeAreaInsets();
   const plans = useSavedPlans();
+  const completions = useCompletions();
   const [view, setView] = useState<ListView>("upcoming");
 
   return (
@@ -53,7 +56,7 @@ export default function GoalsScreen() {
           { paddingTop: insets.top + 12 },
         ]}
       >
-        <Text style={styles.title}>Goals</Text>
+        <Text style={styles.title} accessibilityRole="header">Goals</Text>
 
         {plans.length === 0 ? (
           <View style={styles.empty}>
@@ -74,8 +77,7 @@ export default function GoalsScreen() {
                       ? `${planLength(plan.createdAt, plan.deadline)} · ends ${formatShortDate(plan.deadline)}`
                       : `Ongoing · ${plan.commitment}`
                   }
-                  {...goalProgress(plan)}
-                  stepsTotal={plan.steps.length}
+                  {...goalProgress(plan, completions)}
                   onPress={() => openPlan(plan.id)}
                 />
               ))}
@@ -138,7 +140,8 @@ function completeStep(plan: Plan, step: Step) {
 // What's left: overdue steps, steps due today and the next step for each goal. Overdue
 // steps stay until they're marked complete, so you can always catch up. Goals already
 // checked off on Today are done for the day, so their due-today and next-up steps drop
-// off until tomorrow.
+// off until tomorrow. An ongoing habit has no due dates: its next up is the next task in
+// its routine.
 function UpcomingList() {
   const plans = useSavedPlans();
   const completions = useCompletions();
@@ -151,16 +154,22 @@ function UpcomingList() {
   const open = plans.filter((plan) => !checkedIn.has(plan.id));
 
   const overdue = plans.flatMap((plan) =>
-    numbered(plan).filter(({ step }) => isOverdue(step)),
+    numbered(plan).filter(({ step }) => isOverdue(plan, step)),
   );
-  const dueToday = open.flatMap((plan) =>
-    numbered(plan).filter(
-      ({ step }) => !step.completedOn && step.dueDate === today,
-    ),
-  );
+  const dueToday = open
+    .filter((plan) => !repeats(plan))
+    .flatMap((plan) =>
+      numbered(plan).filter(
+        ({ step }) => !step.completedOn && step.dueDate === today,
+      ),
+    );
   const upNext = open.flatMap((plan) => {
+    if (repeats(plan)) {
+      const step = currentStep(plan);
+      return numbered(plan).filter((n) => n.step === step);
+    }
     const next = numbered(plan).find(
-      ({ step }) => !step.completedOn && !isOverdue(step),
+      ({ step }) => !step.completedOn && !isOverdue(plan, step),
     );
     return next && next.step.dueDate !== today ? [next] : [];
   });
@@ -186,7 +195,9 @@ function UpcomingList() {
     <>
       {overdue.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Overdue</Text>
+          <Text style={styles.sectionLabel} accessibilityRole="header">
+            Overdue
+          </Text>
           {overdue.map(({ plan, step, number }) => (
             <NextStepCard
               key={step.id}
@@ -204,7 +215,9 @@ function UpcomingList() {
       )}
       {dueToday.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Due today</Text>
+          <Text style={styles.sectionLabel} accessibilityRole="header">
+            Due today
+          </Text>
           {dueToday.map(({ plan, step, number }) => (
             <NextStepCard
               key={step.id}
@@ -221,7 +234,9 @@ function UpcomingList() {
       )}
       {upNext.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Next up</Text>
+          <Text style={styles.sectionLabel} accessibilityRole="header">
+            Next up
+          </Text>
           {upNext.map(({ plan, step, number }) => (
             <NextStepCard
               key={step.id}
@@ -229,7 +244,7 @@ function UpcomingList() {
               weeks={stepWeeks(plan, number - 1)}
               title={step.title}
               detail={step.detail}
-              due={`${plan.goal} · ${dueLabel(step.dueDate) ?? ""}`}
+              due={`${plan.goal} · ${repeats(plan) ? "Repeats" : (dueLabel(step.dueDate) ?? "")}`}
               onToggleComplete={() => completeStep(plan, step)}
               onEdit={() => editStep(plan.id, step.id)}
             />
@@ -275,12 +290,14 @@ function DoneList() {
 
   return (
     <>
-      <Text style={styles.sectionLabel}>
+      <Text style={styles.sectionLabel} accessibilityRole="header">
         {total} check-off{total === 1 ? "" : "s"} so far
       </Text>
       {days.map(({ date, items }) => (
         <View key={date} style={styles.section}>
-          <Text style={styles.sectionLabel}>{dayLabel(date)}</Text>
+          <Text style={styles.sectionLabel} accessibilityRole="header">
+            {dayLabel(date)}
+          </Text>
           <Card style={styles.doneCard}>
             {items.map(({ plan, step, kind }, i) => (
               <Pressable
@@ -288,6 +305,10 @@ function DoneList() {
                 onPress={() => openPlan(plan.id)}
                 style={[styles.doneRow, i > 0 && styles.doneDivider]}
                 accessibilityRole="button"
+                accessibilityLabel={`Done: ${step?.title ?? plan.goal}. ${plan.goal}${
+                  kind === "short" ? ", 5-minute version" : ""
+                }`}
+                accessibilityHint="Opens the plan"
               >
                 <View style={styles.doneCheck}>
                   <Check size={12} />

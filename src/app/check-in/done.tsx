@@ -11,6 +11,7 @@ import { useCompletions } from "../../data/completionStore";
 import { useSettings } from "../../data/settingsStore";
 import { goHome } from "../../lib/navigation";
 import { SHORT_VERSION_MINUTES, streak } from "../../lib/progress";
+import { announce } from "../../lib/a11y";
 import { colors, weight } from "../../theme";
 
 export default function CheckInDone() {
@@ -23,6 +24,9 @@ export default function CheckInDone() {
   // Make Trunk cheer once the screen is up.
   const [cheer, setCheer] = useState(0);
   useEffect(() => {
+    announce(
+      kind === "short" ? `${SHORT_VERSION_MINUTES} minutes still counts!` : "Nice work!",
+    );
     const t = setTimeout(() => setCheer(1), 250);
     return () => clearTimeout(t);
   }, []);
@@ -37,7 +41,7 @@ export default function CheckInDone() {
     <View style={styles.screen}>
       <View style={styles.center}>
         <Mascot size={150} cheerKey={cheer} />
-        <Text style={styles.title}>
+        <Text style={styles.title} accessibilityRole="header">
           {kind === "short" ? `${SHORT_VERSION_MINUTES} minutes still counts!` : "Nice work!"}
         </Text>
         {showStreaks && (
@@ -49,7 +53,13 @@ export default function CheckInDone() {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <PrimaryButton title="Back to home" onPress={goHome} />
-        <Pressable onPress={undo} hitSlop={8} style={styles.undo} accessibilityRole="button">
+        <Pressable
+          onPress={undo}
+          hitSlop={8}
+          style={styles.undo}
+          accessibilityRole="button"
+          accessibilityHint="Takes back today’s check-off"
+        >
           <Text style={styles.undoText}>Undo completion</Text>
         </Pressable>
       </View>

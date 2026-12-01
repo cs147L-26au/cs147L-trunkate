@@ -34,7 +34,7 @@ export default function SignIn() {
       <View style={styles.mascot}>
         <Mascot size={120} />
       </View>
-      <Text style={styles.title}>
+      <Text style={styles.title} accessibilityRole="header">
         {signedIn ? "What’s your first name?" : "Welcome to Trunkate"}
       </Text>
       <TextInput
@@ -51,6 +51,9 @@ export default function SignIn() {
         maxLength={signedIn ? 30 : 8}
         returnKeyType={signedIn ? "done" : "go"}
         accessibilityLabel={signedIn ? "First name" : "SUNet ID"}
+        accessibilityHint={
+          signedIn ? undefined : "3 to 8 letters and numbers, no password"
+        }
       />
       <PrimaryButton
         title={signedIn ? "Get started" : "Sign in"}

@@ -1,4 +1,5 @@
-// Bottom sheet for editing or adding one plan step: title, detail and due date.
+// Bottom sheet for editing or adding one plan step: title, detail and due date (no due
+// date for an ongoing habit's tasks, which repeat).
 import { useEffect, useState } from "react";
 import {
   Keyboard,
@@ -23,6 +24,7 @@ export type StepDraft = { title: string; detail: string; dueDate: string };
 type Props = {
   visible: boolean;
   step: StepDraft | null; // null = adding a new step
+  repeats?: boolean; // an ongoing habit's task: no due date
   onSave: (step: StepDraft) => void;
   onDelete?: () => void;
   onClose: () => void;
@@ -31,6 +33,7 @@ type Props = {
 export default function StepEditModal({
   visible,
   step,
+  repeats,
   onSave,
   onDelete,
   onClose,
@@ -68,21 +71,27 @@ export default function StepEditModal({
           onPress={() =>
             Keyboard.isVisible() ? Keyboard.dismiss() : onClose()
           }
-          accessibilityLabel="Close"
+          accessibilityRole="button"
+          accessibilityLabel="Close without saving"
         />
         {/* Tapping anywhere on the sheet outside a text field closes the keyboard. */}
         <Pressable
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}
           onPress={Keyboard.dismiss}
           accessible={false}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
         >
-          <Text style={styles.heading}>{step ? "Edit step" : "Add step"}</Text>
+          <Text style={styles.heading} accessibilityRole="header">
+            {step ? "Edit step" : "Add step"}
+          </Text>
 
           <Text style={styles.label}>Step</Text>
           <TextInput
             style={styles.field}
             value={title}
             onChangeText={setTitle}
+            accessibilityLabel="Step"
             placeholder="e.g. Weeks 1–2"
             placeholderTextColor={colors.muted}
           />
@@ -92,26 +101,35 @@ export default function StepEditModal({
             style={[styles.field, styles.multiline]}
             value={detail}
             onChangeText={setDetail}
+            accessibilityLabel="Details"
             placeholder="What will you do?"
             placeholderTextColor={colors.muted}
             multiline
             textAlignVertical="top"
           />
 
-          <Text style={styles.label}>Due</Text>
-          <Pressable
-            style={[styles.field, styles.dateField]}
-            onPress={() => {
-              Keyboard.dismiss();
-              setPickerOpen(true);
-            }}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.dateText, !due && { color: colors.muted }]}>
-              {due ? formatShortDate(due) : "Select a date"}
-            </Text>
-            <CalendarIcon />
-          </Pressable>
+          {!repeats && (
+            <>
+              <Text style={styles.label}>Due</Text>
+              <Pressable
+                style={[styles.field, styles.dateField]}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setPickerOpen(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Due date: ${due ? formatShortDate(due) : "not set"}`}
+                accessibilityHint="Opens a calendar to pick a date"
+              >
+                <Text
+                  style={[styles.dateText, !due && { color: colors.muted }]}
+                >
+                  {due ? formatShortDate(due) : "Select a date"}
+                </Text>
+                <CalendarIcon />
+              </Pressable>
+            </>
+          )}
 
           <View style={styles.actions}>
             <PrimaryButton

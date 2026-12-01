@@ -29,6 +29,7 @@ import {
 import { toISODate } from "../../lib/dates";
 import { refinePlan } from "../../lib/generatePlan";
 import { showToast } from "../../lib/toast";
+import { announce, hidden } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 
 export default function EditGoal() {
@@ -53,6 +54,12 @@ export default function EditGoal() {
     (plan.deadline ? toISODate(plan.deadline) : "");
   const timeChanged = values.commitment !== plan.commitment;
   const rework = timeChanged || (deadlineChanged && replan);
+  // A habit's steps only record when they were last done. Once the goal gets a deadline
+  // that would count as complete for good, so its steps start fresh instead.
+  const steps =
+    !plan.deadline && deadline
+      ? plan.steps.map(({ completedOn: _, ...s }) => s)
+      : plan.steps;
 
   const save = async () => {
     if (missing || !values.commitment) return;
@@ -64,31 +71,35 @@ export default function EditGoal() {
     if (rework) {
       setWorking(true);
       setError(null);
+      announce("Reworking your plan");
       try {
         const result = await refinePlan(
           { ...changes },
-          plan.steps,
+          steps,
           `I changed my goal settings to: deadline ${deadline ? toISODate(deadline) : "none (ongoing)"}, ${values.commitment}. Rework the upcoming steps to fit.`,
         );
         updateGoal(goalId, {
           ...changes,
           warning: result.warning,
           steps: keepCompleted(
-            plan.steps,
+            steps,
             result.steps.map((s, i) => ({
               ...s,
-              id: plan.steps[i]?.id ?? newStepId(),
+              id: steps[i]?.id ?? newStepId(),
             })),
           ),
         });
         showToast("Goal updated and steps reworked");
       } catch (e) {
         setWorking(false);
-        setError(e instanceof Error ? e.message : "Something went wrong.");
+        const message =
+          e instanceof Error ? e.message : "Something went wrong.";
+        setError(message);
+        announce(message);
         return;
       }
     } else {
-      updateGoal(goalId, { ...changes, warning: "" });
+      updateGoal(goalId, { ...changes, steps, warning: "" });
       showToast("Goal updated");
     }
     router.back();
@@ -109,6 +120,8 @@ export default function EditGoal() {
             style={styles.replan}
             onPress={() => setReplan((r) => !r)}
             accessibilityRole="switch"
+            accessibilityLabel="Rework my steps to fit"
+            accessibilityHint="Trunk will adjust the steps for the new date"
             accessibilityState={{ checked: replan }}
           >
             <View style={{ flex: 1 }}>
@@ -117,14 +130,20 @@ export default function EditGoal() {
                 Trunk will adjust the steps for the new date.
               </Text>
             </View>
+            {/* The row above is the switch for screen readers; this is just its look. */}
             <Switch
               value={replan}
               onValueChange={setReplan}
               trackColor={{ true: colors.primary, false: colors.border }}
+              {...hidden}
             />
           </Pressable>
         )}
-        {error && <Text style={styles.error}>{error}</Text>}
+        {error && (
+          <Text style={styles.error} accessibilityRole="alert">
+            {error}
+          </Text>
+        )}
       </ScrollView>
 
       <View
@@ -143,6 +162,7 @@ export default function EditGoal() {
             <PrimaryButton
               title="Save changes"
               disabled={!!missing}
+              accessibilityHint={missing || undefined}
               onPress={save}
             />
           </>

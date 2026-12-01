@@ -22,6 +22,13 @@ export const formatShortDate = (d: Date) =>
 export const addDays = (d: Date, days: number) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 
+// The same day n months later, or the month's last day if it's shorter (Jan 31 -> Feb 28).
+export function addMonths(d: Date, n: number) {
+  const first = new Date(d.getFullYear(), d.getMonth() + n, 1);
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return new Date(first.getFullYear(), first.getMonth(), Math.min(d.getDate(), lastDay));
+}
+
 // Whole calendar days from `a` to `b` (negative if `b` is earlier).
 export const daysBetween = (a: Date, b: Date) =>
   Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / 86_400_000);

@@ -3,6 +3,7 @@
 // `children` go under the message (e.g. buttons); `tone` tints the bubble.
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { hidden } from "../lib/a11y";
 import { colors, radius, weight } from "../theme";
 import Mascot from "./Mascot";
 
@@ -38,9 +39,15 @@ export default function TrunkSays({
         {/* Little tail pointing at Trunk */}
         <View
           style={[styles.tail, { borderRightColor: bg, top: size / 2 - 8 }]}
+          {...hidden}
         />
         <View style={[styles.bubble, { backgroundColor: bg }]}>
-          <Text style={styles.message}>{message}</Text>
+          <Text
+            style={styles.message}
+            accessibilityLabel={`Trunk says: ${message}`}
+          >
+            {message}
+          </Text>
           {children}
         </View>
       </View>

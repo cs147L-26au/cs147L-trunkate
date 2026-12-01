@@ -3,9 +3,13 @@
 // undo both. "⋯" offers a 5-minute version (counts for the streak but leaves the step
 // open) or moving the step to tomorrow (doesn't count, doesn't break it).
 // A step past its due date shows as overdue.
+// Screen readers hear each row as one checkbox with everything on it, and can reach the
+// 5-minute version and "Move to tomorrow" as actions on the row (swipe up/down on iOS)
+// as well as from the ⋯ button.
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { CheckInKind } from "../../data/completionStore";
 import { SHORT_VERSION_MINUTES } from "../../lib/progress";
+import { hidden } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { Check } from "../Icons";
@@ -32,12 +36,21 @@ export default function TodayChecklist({ items }: { items: ChecklistItem[] }) {
 
   return (
     <Card style={styles.card}>
-      <Text style={[styles.count, allDone && styles.countDone]}>
+      <Text
+        style={[styles.count, allDone && styles.countDone]}
+        accessibilityRole="progressbar"
+        accessibilityLabel={
+          allDone
+            ? `All set for today! ${doneCount} of ${items.length} done`
+            : `${doneCount} of ${items.length} done today`
+        }
+        accessibilityValue={{ min: 0, max: items.length, now: doneCount }}
+      >
         {allDone
           ? "All set for today!"
           : `${doneCount} of ${items.length} done`}
       </Text>
-      <View style={styles.track}>
+      <View style={styles.track} {...hidden}>
         <View
           style={[
             styles.fill,
@@ -65,6 +78,30 @@ function Row({ item, divider }: { item: ChecklistItem; divider: boolean }) {
       { text: "Cancel", style: "cancel" },
     ]);
 
+  // Everything the row shows, read in one go.
+  const status =
+    checkIn === "done"
+      ? "Done"
+      : checkIn === "short"
+        ? `Did a ${SHORT_VERSION_MINUTES}-minute version. Still counts`
+        : checkIn === "moved"
+          ? "Moved to tomorrow"
+          : undefined;
+  const label = [
+    item.title,
+    status ?? item.detail,
+    item.overdue,
+    `${item.goal}, ${item.duration}`,
+  ]
+    .filter(Boolean)
+    .join(". ");
+  const actions = checkIn
+    ? []
+    : [
+        { name: "short", label: `I did a ${SHORT_VERSION_MINUTES}-minute version` },
+        { name: "move", label: "Move to tomorrow" },
+      ];
+
   return (
     <View style={[styles.row, divider && styles.divider]}>
       <Pressable
@@ -72,8 +109,14 @@ function Row({ item, divider }: { item: ChecklistItem; divider: boolean }) {
         style={({ pressed }) => [styles.main, pressed && { opacity: 0.7 }]}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: finished(checkIn) }}
-        accessibilityLabel={`${item.title}, ${item.goal}`}
-        accessibilityHint={checkIn ? "Tap to undo" : "Tap to check off"}
+        accessibilityLabel={label}
+        accessibilityHint={
+          checkIn ? "Double tap to undo" : "Double tap to check off"
+        }
+        accessibilityActions={actions}
+        onAccessibilityAction={(e) =>
+          e.nativeEvent.actionName === "short" ? item.onShort() : item.onMove()
+        }
       >
         <View
           style={[

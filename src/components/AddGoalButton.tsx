@@ -12,6 +12,7 @@ export default function AddGoalButton() {
       onPress={() => router.push("/goal/new")}
       accessibilityRole="button"
       accessibilityLabel="New goal"
+      accessibilityHint="Opens a form to plan a new goal"
     >
       <Plus size={20} />
       <Text style={styles.label}>New goal</Text>
@@ -24,7 +25,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 20,
     bottom: 32,
-    height: 56,
+    minHeight: 56, // grows with larger text sizes
+    paddingVertical: 10,
     paddingHorizontal: 22,
     flexDirection: "row",
     alignItems: "center",

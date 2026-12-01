@@ -1,8 +1,12 @@
 // Month-grid date picker in a bottom sheet, built with plain Views so the app
 // needs no native date-picker dependency. Past days are disabled.
+// Screen readers hear each day in full ("Tuesday, December 2, 2026, today"), hear the
+// new month when it changes, and stay inside the sheet until it closes (the iOS escape
+// gesture closes it too).
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { announce, hidden } from "../lib/a11y";
 import { colors, radius, weight } from "../theme";
 import { ChevronLeft, ChevronRight } from "./Icons";
 
@@ -56,8 +60,13 @@ export default function DatePickerModal({
     (month.getFullYear() === today.getFullYear() &&
       month.getMonth() > today.getMonth());
 
-  const shiftMonth = (delta: number) =>
-    setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
+  const monthName = (m: Date) =>
+    m.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const shiftMonth = (delta: number) => {
+    const next = new Date(month.getFullYear(), month.getMonth() + delta, 1);
+    setMonth(next);
+    announce(monthName(next));
+  };
 
   return (
     <Modal
@@ -69,30 +78,33 @@ export default function DatePickerModal({
       <Pressable
         style={styles.backdrop}
         onPress={onClose}
+        accessibilityRole="button"
         accessibilityLabel="Close date picker"
       />
       <View
         style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
       >
         <View style={styles.monthRow}>
           <Pressable
             onPress={() => canGoBack && shiftMonth(-1)}
             hitSlop={12}
             style={[styles.arrow, !canGoBack && { opacity: 0.3 }]}
+            accessibilityRole="button"
             accessibilityLabel="Previous month"
+            accessibilityState={{ disabled: !canGoBack }}
           >
             <ChevronLeft />
           </Pressable>
-          <Text style={styles.monthLabel}>
-            {month.toLocaleDateString(undefined, {
-              month: "long",
-              year: "numeric",
-            })}
+          <Text style={styles.monthLabel} accessibilityRole="header">
+            {monthName(month)}
           </Text>
           <Pressable
             onPress={() => shiftMonth(1)}
             hitSlop={12}
             style={styles.arrow}
+            accessibilityRole="button"
             accessibilityLabel="Next month"
           >
             <ChevronRight />
@@ -100,7 +112,7 @@ export default function DatePickerModal({
         </View>
 
         {/* One row per week, each with seven equal cells, so a week never wraps. */}
-        <View style={styles.row}>
+        <View style={styles.row} {...hidden}>
           {WEEKDAYS.map((d, i) => (
             <Text key={i} style={[styles.cell, styles.weekday]}>
               {d}
@@ -110,7 +122,7 @@ export default function DatePickerModal({
         {weeks.map((week, w) => (
           <View key={w} style={styles.row}>
             {week.map((date, i) => {
-              if (!date) return <View key={i} style={styles.cell} />;
+              if (!date) return <View key={i} style={styles.cell} {...hidden} />;
               const past = date < today;
               const selected = value != null && sameDay(date, value);
               const isToday = sameDay(date, today);
@@ -120,7 +132,13 @@ export default function DatePickerModal({
                   disabled={past}
                   onPress={() => onSelect(date)}
                   style={styles.cell}
-                  accessibilityLabel={date.toDateString()}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${date.toLocaleDateString(undefined, {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })}${isToday ? ", today" : ""}`}
                   accessibilityState={{ selected, disabled: past }}
                 >
                   <View

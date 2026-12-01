@@ -2,11 +2,15 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import { colors, radius, weight } from "../theme";
 
 // `filled` uses the solid purple selected style (e.g. single-choice options on New goal).
+// Screen readers call a chip a radio button when only one can be picked, or a checkbox
+// when several can (`multiple`, which defaults to true for unfilled chips).
 type Props = {
   label: string;
   selected: boolean;
   onPress: () => void;
   filled?: boolean;
+  multiple?: boolean;
+  accessibilityLabel?: string; // when the label is abbreviated ("Mon")
 };
 
 export default function Chip({
@@ -14,6 +18,8 @@ export default function Chip({
   selected,
   onPress,
   filled = false,
+  multiple = !filled,
+  accessibilityLabel,
 }: Props) {
   return (
     <Pressable
@@ -22,8 +28,9 @@ export default function Chip({
         styles.chip,
         selected && (filled ? styles.filled : styles.selected),
       ]}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
+      accessibilityRole={multiple ? "checkbox" : "radio"}
+      accessibilityState={multiple ? { checked: selected } : { selected }}
+      accessibilityLabel={accessibilityLabel ?? label}
     >
       <Text
         style={[

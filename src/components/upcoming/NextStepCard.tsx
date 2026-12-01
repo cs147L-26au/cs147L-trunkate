@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { hidden } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { Check, Pencil } from "../Icons";
@@ -39,9 +40,20 @@ export default function NextStepCard({
 }: Props) {
   const complete = !!completedNote;
   const crossed = complete && crossedOut !== false;
+  // The card's text read as one item; "Mark complete" and the pencil stay separate buttons.
+  const label = [
+    `Step ${number}${complete ? ", complete" : ""}: ${title}`,
+    detail,
+    weeks,
+    complete ? completedNote : overdueNote,
+    checkIns,
+    due,
+  ]
+    .filter(Boolean)
+    .join(". ");
   return (
     <Card style={styles.card}>
-      <View style={[styles.number, complete && styles.numberDone]}>
+      <View style={[styles.number, complete && styles.numberDone]} {...hidden}>
         {complete ? (
           <Check size={14} />
         ) : (
@@ -50,15 +62,17 @@ export default function NextStepCard({
       </View>
 
       <View style={styles.text}>
-        {weeks ? <Text style={styles.weeks}>{weeks}</Text> : null}
-        <Text style={[styles.title, crossed && styles.crossed]}>{title}</Text>
-        <Text style={[styles.detail, crossed && styles.crossed]}>{detail}</Text>
-        {complete ? <Text style={styles.doneNote}>{completedNote}</Text> : null}
-        {!complete && overdueNote ? (
-          <Text style={styles.overdueNote}>{overdueNote}</Text>
-        ) : null}
-        {checkIns ? <Text style={styles.checkIns}>{checkIns}</Text> : null}
-        {due ? <Text style={styles.due}>{due}</Text> : null}
+        <View accessible accessibilityLabel={label} style={styles.textGroup}>
+          {weeks ? <Text style={styles.weeks}>{weeks}</Text> : null}
+          <Text style={[styles.title, crossed && styles.crossed]}>{title}</Text>
+          <Text style={[styles.detail, crossed && styles.crossed]}>{detail}</Text>
+          {complete ? <Text style={styles.doneNote}>{completedNote}</Text> : null}
+          {!complete && overdueNote ? (
+            <Text style={styles.overdueNote}>{overdueNote}</Text>
+          ) : null}
+          {checkIns ? <Text style={styles.checkIns}>{checkIns}</Text> : null}
+          {due ? <Text style={styles.due}>{due}</Text> : null}
+        </View>
         {onToggleComplete ? (
           <Pressable
             onPress={onToggleComplete}
@@ -132,6 +146,7 @@ const styles = StyleSheet.create({
     color: colors.heading,
   },
   text: { flex: 1, gap: 4, paddingTop: 3 },
+  textGroup: { gap: 4 },
   title: { fontSize: 18, fontWeight: weight.semibold, color: colors.text },
   detail: {
     fontWeight: weight.regular,

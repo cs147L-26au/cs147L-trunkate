@@ -33,7 +33,7 @@ export default function ReviewDone() {
     <View style={styles.screen}>
       <View style={styles.center}>
         <Mascot size={140} sparkle cheerKey={cheer} />
-        <Text style={styles.title}>Week reviewed!</Text>
+        <Text style={styles.title} accessibilityRole="header">Week reviewed!</Text>
         <Text style={styles.subtitle}>
           {updated.length
             ? "Your plan is updated for next week."

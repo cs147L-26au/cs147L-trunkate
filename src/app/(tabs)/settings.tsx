@@ -22,6 +22,7 @@ import { ensurePermission } from "../../lib/reminders";
 import { syncAllReminders } from "../../lib/reminderSync";
 import { setWalkthrough, signOut, useSunetId } from "../../lib/session";
 import { startOver } from "../../lib/startOver";
+import { hidden } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 
 export default function SettingsScreen() {
@@ -80,7 +81,9 @@ export default function SettingsScreen() {
           { paddingTop: insets.top + 12 },
         ]}
       >
-        <Text style={styles.headerTitle}>Settings</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">
+          Settings
+        </Text>
         <Section title="Notification preferences">
           <Row
             title="Allow notifications"
@@ -89,6 +92,7 @@ export default function SettingsScreen() {
                 value={settings.notificationsEnabled && permitted}
                 onChange={toggleNotifications}
                 label="Allow notifications"
+                hint="Reminders for your goals"
               />
             }
           />
@@ -109,6 +113,7 @@ export default function SettingsScreen() {
                 value={settings.showStreaks}
                 onChange={(on) => updateSettings({ showStreaks: on })}
                 label="Show streak and week"
+                hint="The streak count and this week’s days on Today"
               />
             }
           />
@@ -162,7 +167,9 @@ export default function SettingsScreen() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        {title}
+      </Text>
       <View style={styles.group}>{children}</View>
     </View>
   );
@@ -180,7 +187,8 @@ type RowProps = {
 function Row({ title, subtitle, right, onPress, divider, danger }: RowProps) {
   const body = (
     <View style={[styles.row, divider && styles.divider]}>
-      <View style={styles.rowText}>
+      {/* A row with a switch is read through the switch (its label and hint), once. */}
+      <View style={styles.rowText} {...(right ? hidden : {})}>
         <Text style={[styles.rowTitle, danger && styles.danger]}>{title}</Text>
         {subtitle ? <Text style={styles.rowSubtitle}>{subtitle}</Text> : null}
       </View>
@@ -192,6 +200,7 @@ function Row({ title, subtitle, right, onPress, divider, danger }: RowProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={[title, subtitle].filter(Boolean).join(". ")}
       style={({ pressed }) => pressed && { opacity: 0.7 }}
     >
       {body}
@@ -205,10 +214,12 @@ function Toggle({
   value,
   onChange,
   label,
+  hint,
 }: {
   value: boolean;
   onChange: (on: boolean) => void;
   label: string;
+  hint?: string;
 }) {
   return (
     <Switch
@@ -218,6 +229,7 @@ function Toggle({
       thumbColor="#FFFFFF"
       ios_backgroundColor={colors.border}
       accessibilityLabel={label}
+      accessibilityHint={hint}
     />
   );
 }

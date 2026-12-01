@@ -43,6 +43,7 @@ import { SHORT_VERSION_MINUTES } from "../../lib/progress";
 import { goHome } from "../../lib/navigation";
 import { remindLater } from "../../lib/reminders";
 import { showToast } from "../../lib/toast";
+import { hidden } from "../../lib/a11y";
 import { colors, radius, shadow, weight } from "../../theme";
 
 export default function CheckIn() {
@@ -118,8 +119,20 @@ export default function CheckIn() {
         showsVerticalScrollIndicator={false}
       >
         <Mascot size={mascotSize} />
-        <Text style={styles.question}>Did you finish today’s step?</Text>
-        <View style={styles.step}>
+        <Text style={styles.question} accessibilityRole="header">
+          Did you finish today’s step?
+        </Text>
+        <View
+          style={styles.step}
+          accessible
+          accessibilityLabel={[
+            `Today’s step: ${step.title}`,
+            step.detail,
+            `${plan.goal}, ${commitmentLabel(plan)}`,
+          ]
+            .filter(Boolean)
+            .join(". ")}
+        >
           <Text style={styles.stepTitle}>{step.title}</Text>
           {step.detail ? <Text style={styles.stepDetail}>{step.detail}</Text> : null}
           <Text style={styles.stepMeta}>
@@ -238,6 +251,7 @@ function NotTodaySheet({
         <Pressable
           style={[styles.backdrop, { opacity: Math.min(1, Math.max(0, 1 - drag / 300)) }]}
           onPress={() => slideDownThen(onClose)}
+          accessibilityRole="button"
           accessibilityLabel="Close"
         />
       </Animated.View>
@@ -250,16 +264,27 @@ function NotTodaySheet({
             transform: [{ translateY: y }, { translateY: drag }],
           },
         ]}
+        // Screen readers stay in the sheet; the iOS escape gesture closes it.
+        accessibilityViewIsModal
+        onAccessibilityEscape={() => slideDownThen(onClose)}
       >
-        <View style={styles.handle} accessibilityLabel="Drag down to close" />
-        <Text style={styles.sheetTitle}>That’s okay.</Text>
+        <View style={styles.handle} {...hidden} />
+        <Text style={styles.sheetTitle} accessibilityRole="header">
+          That’s okay.
+        </Text>
         <View style={styles.sheetMascot}>
           <Mascot size={72} />
         </View>
         <Text style={styles.sheetText}>Want a smaller step today, or move it once?</Text>
 
         <PrimaryButton title={`Do a ${SHORT_VERSION_MINUTES}-min version`} onPress={onShort} />
-        <Pressable onPress={onLater} hitSlop={12} style={styles.link} accessibilityRole="button">
+        <Pressable
+          onPress={onLater}
+          hitSlop={12}
+          style={styles.link}
+          accessibilityRole="button"
+          accessibilityHint="Reminds you again in an hour"
+        >
           <Text style={styles.linkText}>I’ll do it later</Text>
         </Pressable>
         <Pressable onPress={onMove} hitSlop={12} style={styles.link} accessibilityRole="button">

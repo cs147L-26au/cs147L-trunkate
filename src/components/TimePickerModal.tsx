@@ -73,6 +73,7 @@ export default function TimePickerModal({
       <Pressable
         style={styles.backdrop}
         onPress={onClose}
+        accessibilityRole="button"
         accessibilityLabel="Close time picker"
       />
       {/* Mounted fresh each time the sheet opens, so the wheels start at `value`. */}
@@ -96,6 +97,8 @@ function IOSSheet({ value, onSelect, onCancel }: SheetProps) {
   return (
     <View
       style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}
+      accessibilityViewIsModal
+      onAccessibilityEscape={onCancel}
     >
       <RNDateTimePicker
         mode="time"
@@ -105,8 +108,13 @@ function IOSSheet({ value, onSelect, onCancel }: SheetProps) {
         value={date}
         onValueChange={(_, d) => setDate(d)}
         style={styles.picker}
+        accessibilityLabel="Time"
       />
-      <PrimaryButton title="Set" onPress={() => onSelect(fromDate(date))} />
+      <PrimaryButton
+        title="Set"
+        accessibilityHint={`Sets the time to ${formatTime(fromDate(date))}`}
+        onPress={() => onSelect(fromDate(date))}
+      />
       <Pressable
         onPress={onCancel}
         hitSlop={8}

@@ -62,7 +62,9 @@ export default function GoalFields({
   return (
     <>
       <View>
-        <Text style={styles.label}>Goal</Text>
+        <Text style={styles.label} accessibilityRole="header">
+          Goal
+        </Text>
         <TextInput
           style={[styles.field, styles.goalInput]}
           value={value.goal}
@@ -72,6 +74,7 @@ export default function GoalFields({
           multiline
           textAlignVertical="top"
           accessibilityLabel="Goal"
+          accessibilityHint="Be specific. What does done look like?"
         />
         <Text style={styles.hint}>
           Be specific. What does “done” look like?
@@ -79,7 +82,9 @@ export default function GoalFields({
       </View>
 
       <View>
-        <Text style={styles.label}>When do you want to finish?</Text>
+        <Text style={styles.label} accessibilityRole="header">
+          When do you want to finish?
+        </Text>
         {!value.ongoing && (
           <Pressable
             style={[styles.field, styles.dateField]}
@@ -88,7 +93,17 @@ export default function GoalFields({
               setPickerOpen(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel="Select a deadline"
+            accessibilityLabel={`Deadline: ${
+              value.deadline
+                ? value.deadline.toLocaleDateString(undefined, {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })
+                : "not set"
+            }`}
+            accessibilityHint="Opens a calendar to pick a date"
           >
             <Text
               style={[
@@ -126,8 +141,14 @@ export default function GoalFields({
       </View>
 
       <View>
-        <Text style={styles.label}>How much time a day can you give it?</Text>
-        <View style={styles.chips}>
+        <Text style={styles.label} accessibilityRole="header">
+          How much time a day can you give it?
+        </Text>
+        <View
+          style={styles.chips}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Time per day"
+        >
           {COMMITMENT_OPTIONS.map((option) => (
             <Chip
               key={option}
@@ -162,7 +183,7 @@ export default function GoalFields({
               keyboardType="number-pad"
               placeholder="20"
               placeholderTextColor={colors.muted}
-              accessibilityLabel="Minutes per day"
+              accessibilityLabel="Minutes a day"
               autoFocus={!custom}
             />
             <Text style={styles.dateText}>minutes a day</Text>

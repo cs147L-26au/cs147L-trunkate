@@ -3,6 +3,7 @@
 // and a "+1" floats up.
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
+import { hidden, useReduceMotion } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { Flame } from "../Icons";
@@ -10,9 +11,10 @@ import { Flame } from "../Icons";
 export default function StreakCard({ days }: { days: number }) {
   const previous = useRef(days);
   const pop = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReduceMotion();
 
   useEffect(() => {
-    if (days > previous.current) {
+    if (days > previous.current && !reduceMotion) {
       pop.setValue(0);
       Animated.timing(pop, {
         toValue: 1,
@@ -21,7 +23,7 @@ export default function StreakCard({ days }: { days: number }) {
       }).start();
     }
     previous.current = days;
-  }, [days, pop]);
+  }, [days, pop, reduceMotion]);
 
   const scale = pop.interpolate({
     inputRange: [0, 0.2, 0.5, 1],
@@ -34,8 +36,12 @@ export default function StreakCard({ days }: { days: number }) {
   });
 
   return (
-    <Card style={styles.row}>
-      <View style={styles.iconBox}>
+    <Card
+      style={styles.row}
+      accessible
+      accessibilityLabel={`${days} day streak. Any finished step keeps it going, even a 5-minute one.`}
+    >
+      <View style={styles.iconBox} {...hidden}>
         <Flame />
       </View>
       <View style={styles.numberWrap}>

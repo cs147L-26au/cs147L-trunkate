@@ -2,6 +2,7 @@
 // Bump `showKey` to show it again (e.g. after each edit).
 import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
+import { announce, hidden } from "../lib/a11y";
 import { colors, radius, weight } from "../theme";
 import { Check } from "./Icons";
 
@@ -24,6 +25,7 @@ export default function SavedBanner({
   useEffect(() => {
     if (showKey === 0) return;
     setVisible(true);
+    announce(`${title}. ${message}`);
     opacity.stopAnimation();
     const anim = Animated.sequence([
       Animated.timing(opacity, {
@@ -40,17 +42,18 @@ export default function SavedBanner({
     ]);
     anim.start(({ finished }) => finished && setVisible(false));
     return () => anim.stop();
-  }, [showKey, durationMs, opacity]);
+  }, [showKey, durationMs, opacity, title, message]);
 
   if (!visible) return null;
 
   return (
     <Animated.View
       style={[styles.banner, { opacity }]}
+      accessible
       accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
+      accessibilityLabel={`${title}. ${message}`}
     >
-      <View style={styles.icon}>
+      <View style={styles.icon} {...hidden}>
         <Check size={18} />
       </View>
       <View style={styles.text}>
