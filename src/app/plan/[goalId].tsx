@@ -181,7 +181,14 @@ export default function PlanGoal() {
           ),
         ),
       );
-      updateGoal(goalId, { warning: result.warning });
+      // Feedback like "make it Korea instead", "move the deadline to March 1" or "I only
+      // have 10 minutes a day" changes the goal's name, deadline or time per day too.
+      updateGoal(goalId, {
+        warning: result.warning,
+        ...(result.goal && { goal: result.goal }),
+        ...(result.deadline && { deadline: result.deadline }),
+        ...(result.commitment && { commitment: result.commitment }),
+      });
       setReply(result.reply);
       announce(`Plan revised. ${result.reply}`);
       setFeedback("");

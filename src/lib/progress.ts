@@ -73,6 +73,7 @@ export function thisWeek(
     const goals = plans
       .filter((p) => activeOn(p, d))
       .map((p) => ({
+        id: p.id,
         title: p.goal,
         kind: completions.find((c) => c.goalId === p.id && c.date === iso)
           ?.kind,

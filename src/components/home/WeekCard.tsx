@@ -60,7 +60,7 @@ export default function WeekCard({ days }: { days: WeekDay[] }) {
           </Text>
           {day.goals.map((g) => (
             <View
-              key={g.title}
+              key={g.id}
               style={styles.detailRow}
               accessible
               accessibilityLabel={`${g.title}: ${
