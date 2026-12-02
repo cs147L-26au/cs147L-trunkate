@@ -6,9 +6,13 @@ import { StyleSheet, Text, View } from "react-native";
 import Mascot from "../../components/Mascot";
 import ScreenFooter from "../../components/ScreenFooter";
 import { getPlan } from "../../data/planStore";
-import { updateSettings } from "../../data/settingsStore";
+import { getSettings, updateSettings } from "../../data/settingsStore";
 import { toISODate } from "../../lib/dates";
-import { reviewSession, setPlanNotice } from "../../lib/revisePlan";
+import {
+  reviewedThisWeek,
+  reviewSession,
+  setPlanNotice,
+} from "../../lib/revisePlan";
 import { colors, weight } from "../../theme";
 
 export default function ReviewDone() {
@@ -17,6 +21,8 @@ export default function ReviewDone() {
     .map((r) => getPlan(r.goalId)?.goal)
     .filter(Boolean) as string[];
   const [cheer, setCheer] = useState(0);
+  // Read before this review's date is saved below: was there already one this week?
+  const [again] = useState(() => !!reviewedThisWeek(getSettings().lastReviewed));
 
   useEffect(() => {
     updateSettings({ lastReviewed: toISODate(new Date()) });
@@ -33,7 +39,9 @@ export default function ReviewDone() {
     <View style={styles.screen}>
       <View style={styles.center}>
         <Mascot size={140} sparkle cheerKey={cheer} />
-        <Text style={styles.title} accessibilityRole="header">Week reviewed!</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          {again ? "Plan tuned again!" : "Week reviewed!"}
+        </Text>
         <Text style={styles.subtitle}>
           {updated.length
             ? "Your plan is updated for next week."

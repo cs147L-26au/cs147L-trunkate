@@ -16,7 +16,7 @@ const TOPICS: { title: string; body: string }[] = [
   },
   {
     title: "Streaks",
-    body: "Your streak counts days in a row where you finished at least one step. A 5-minute version counts. Moving a step to tomorrow doesn’t count, but it won’t break your streak either.",
+    body: "Your streak counts days in a row where you finished at least one step. A 5-minute version counts. Moving a step to tomorrow doesn’t count, but it won’t break your streak either. Turn off streak in Settings.",
   },
   {
     title: "Your week",
@@ -32,7 +32,7 @@ const TOPICS: { title: string; body: string }[] = [
   },
   {
     title: "Reminders",
-    body: "Pick days and a time when you save a plan. To change them later: Goals → tap the goal → Reminders. Tap a reminder to jump to that goal, or choose “Remind me in 1 hour”. Quiet hours in Settings keep reminders silent at night.",
+    body: "Pick days and a time when you save a plan. To change them later: Goals → tap the goal → Reminders. Tap a reminder to check in for that goal, or choose “Remind me in 1 hour”. Quiet hours in Settings keep reminders silent at night.",
   },
 ];
 

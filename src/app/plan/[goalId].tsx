@@ -7,8 +7,8 @@
 // `step` in the params opens that step's editor right away.
 // "Want changes?" sends feedback in your own words to the LLM, which rewrites the steps
 // and replies with what it changed.
-import { router, useLocalSearchParams } from "expo-router";
-import { useRef, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -24,6 +24,7 @@ import { Pencil } from "../../components/Icons";
 import { BouncingDots } from "../../components/LoadingScreen";
 import PrimaryButton from "../../components/PrimaryButton";
 import SavedBanner from "../../components/SavedBanner";
+import { takePlanSaved } from "../../lib/planSaved";
 import ScreenHeader from "../../components/ScreenHeader";
 import StepEditModal, { type StepDraft } from "../../components/StepEditModal";
 import TrunkSays from "../../components/TrunkSays";
@@ -98,6 +99,14 @@ export default function PlanGoal() {
   // Bumped after each edit to flash the "Plan saved" banner.
   const [savedKey, setSavedKey] = useState(0);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  // Back from Edit goal after saving: flash the same banner, at the top of the plan.
+  useFocusEffect(
+    useCallback(() => {
+      if (!takePlanSaved(goalId)) return;
+      setSavedKey((k) => k + 1);
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }, [goalId]),
+  );
   const reminders = useReminders(goalId);
   // A new goal that hasn't been saved yet sets up reminders after "Save plan" instead.
   const isDraft = plan?.saved === false;

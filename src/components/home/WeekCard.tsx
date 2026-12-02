@@ -6,14 +6,16 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
 import type { WeekDay } from "../../lib/progress";
-import { parseISODate } from "../../lib/dates";
+import { parseISODate, toISODate } from "../../lib/dates";
 import { hidden } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { Check } from "../Icons";
 
 export default function WeekCard({ days }: { days: WeekDay[] }) {
-  const todayIso = days.find((d) => d.status === "today")?.iso;
+  // Today by date: once a goal is checked off its status is "done" or "partial", not "today".
+  const today = toISODate(new Date());
+  const todayIso = days.find((d) => d.iso === today)?.iso;
   const [selected, setSelected] = useState<string | undefined>(
     todayIso ?? days.find((d) => d.goals.length)?.iso,
   );
@@ -32,7 +34,7 @@ export default function WeekCard({ days }: { days: WeekDay[] }) {
             style={styles.column}
             accessibilityRole="button"
             accessibilityState={{ selected: d.iso === selected }}
-            accessibilityLabel={`${longDate(d.iso)}${d.status === "today" ? ", today" : ""}: ${describe(d)}`}
+            accessibilityLabel={`${longDate(d.iso)}${d.iso === today ? ", today" : ""}: ${describe(d)}`}
             accessibilityHint="Shows each goal for this day below"
           >
             <Text
@@ -194,8 +196,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
-  pick: { width: 6, height: 6, borderRadius: radius.pill },
-  pickOn: { backgroundColor: colors.primary },
+  // Every day has the dot; only the selected one shows it. Android draws a background
+  // added later (on tap) without the rounded corners, so the colour is always set and only
+  // the opacity changes. Radius is half the size: radius.pill can also come out square.
+  pick: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.primary,
+    opacity: 0,
+  },
+  pickOn: { opacity: 1 },
   missedDot: {
     width: 9,
     height: 9,

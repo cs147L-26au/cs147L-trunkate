@@ -34,9 +34,13 @@ import {
   undoCheckOff,
 } from "../../data/checkOff";
 import { useSettings } from "../../data/settingsStore";
-import { addDays, startOfDay, toISODate } from "../../lib/dates";
+import { startOfDay, toISODate } from "../../lib/dates";
 import { journey, streak, thisWeek } from "../../lib/progress";
-import { setPlanNotice, usePlanNotice } from "../../lib/revisePlan";
+import {
+  reviewedThisWeek as reviewedDay,
+  setPlanNotice,
+  usePlanNotice,
+} from "../../lib/revisePlan";
 import { showToast } from "../../lib/toast";
 import { colors, radius, weight } from "../../theme";
 
@@ -131,10 +135,11 @@ export default function TodayScreen() {
   );
   const overdueText = `${overdueCount} step${overdueCount === 1 ? "" : "s"} overdue`;
 
-  // Weekly review: done this week (since Monday)? Otherwise it stands out Fri–Sun.
+  // Weekly review: done this week (since Monday)? Then a badge with the day, and you can
+  // review again. Otherwise it stands out Fri–Sun.
   const now = startOfDay(new Date());
-  const monday = toISODate(addDays(now, -((now.getDay() + 6) % 7)));
-  const reviewedThisWeek = !!lastReviewed && lastReviewed >= monday;
+  const reviewedOn = reviewedDay(lastReviewed, true);
+  const reviewedThisWeek = !!reviewedOn;
   const endOfWeek = [0, 5, 6].includes(now.getDay());
 
   const showReviewCard = plans.length > 0 && !reviewedThisWeek && endOfWeek;
@@ -301,10 +306,19 @@ export default function TodayScreen() {
             <View style={styles.reviewed}>
               <Text
                 style={styles.reviewedText}
-                accessibilityLabel="Reviewed this week"
+                accessibilityLabel={`Reviewed this week, ${reviewedDay(lastReviewed)}`}
               >
-                ✓ Reviewed this week
+                ✓ Reviewed this week · {reviewedOn}
               </Text>
+              <Pressable
+                onPress={() => router.push("/review/step-1")}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Review again"
+                accessibilityHint="Starts another weekly review"
+              >
+                <Text style={styles.reviewAgain}>Review again</Text>
+              </Pressable>
             </View>
           ) : (
             !endOfWeek && (
@@ -369,6 +383,7 @@ const styles = StyleSheet.create({
   reviewed: {
     alignItems: "center",
     paddingVertical: 14,
+    gap: 8,
     borderRadius: radius.md,
     backgroundColor: colors.greenSoft,
   },
@@ -376,5 +391,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: weight.semibold,
     color: colors.green,
+  },
+  reviewAgain: {
+    fontSize: 15,
+    fontWeight: weight.semibold,
+    color: colors.primary,
   },
 });

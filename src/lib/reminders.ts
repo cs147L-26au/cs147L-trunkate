@@ -42,17 +42,23 @@ Notifications.setNotificationHandler({
 });
 
 // Asks for permission if needed. Returns false if the user has turned notifications off.
+// Permission comes first: on Android, while notifications are off the "reminders" channel
+// isn't created, and setting it up then crashes inside expo-notifications.
 export async function ensurePermission(): Promise<boolean> {
+  const current = await Notifications.getPermissionsAsync();
+  const granted =
+    current.granted ||
+    (current.canAskAgain &&
+      (await Notifications.requestPermissionsAsync()).granted);
+  if (!granted) return false;
   if (Platform.OS === "android") {
+    // If the channel still can't be made, reminders fall back to the default channel.
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
       name: "Goal reminders",
       importance: Notifications.AndroidImportance.DEFAULT,
-    });
+    }).catch((e) => console.warn("Couldn't set up the reminders channel", e));
   }
-  const current = await Notifications.getPermissionsAsync();
-  if (current.granted) return true;
-  if (!current.canAskAgain) return false;
-  return (await Notifications.requestPermissionsAsync()).granted;
+  return true;
 }
 
 export async function cancelGoalReminders(ids: string[]) {

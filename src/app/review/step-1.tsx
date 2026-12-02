@@ -13,7 +13,8 @@ import TrunkSays from "../../components/TrunkSays";
 import { useCompletions } from "../../data/completionStore";
 import { useSavedPlans } from "../../data/planStore";
 import { pastWeek } from "../../lib/progress";
-import { reviewSession } from "../../lib/revisePlan";
+import { useSettings } from "../../data/settingsStore";
+import { reviewedThisWeek, reviewSession } from "../../lib/revisePlan";
 import { colors, radius, weight } from "../../theme";
 
 const GOOD = ["Went well", "Ahead of plan"];
@@ -38,6 +39,8 @@ export default function ReviewStepOne() {
   const completions = useCompletions();
   const [selected, setSelected] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
+  // Reviewing again this week is fine; Trunk just mentions it.
+  const reviewedOn = reviewedThisWeek(useSettings().lastReviewed);
 
   const toggle = (reason: string) =>
     setSelected((prev) =>
@@ -74,7 +77,9 @@ export default function ReviewStepOne() {
 
         <TrunkSays
           message={
-            totalActive === 0
+            reviewedOn
+              ? `You already reviewed this week${reviewedOn === "today" ? " today" : ` on ${reviewedOn}`}. Want another look? I’ll tune your plan from where it is now.`
+              : totalActive === 0
               ? "Let’s look at your week together."
               : totalDone / totalActive >= 0.7
                 ? `What a week! You did ${totalDone} of ${totalActive} goal-days. Let’s look back.`
