@@ -21,7 +21,7 @@ import {
 } from "../../data/planStore";
 import { toISODate } from "../../lib/dates";
 import { refinePlan } from "../../lib/generatePlan";
-import { showToast } from "../../lib/toast";
+import { flagPlanSaved } from "../../lib/planSaved";
 import { announce } from "../../lib/a11y";
 import { colors, weight } from "../../theme";
 
@@ -88,7 +88,7 @@ export default function EditGoal() {
             })),
           ),
         });
-        showToast("Goal updated and steps reworked");
+        flagPlanSaved(goalId);
       } catch (e) {
         setWorking(false);
         const message =
@@ -99,7 +99,7 @@ export default function EditGoal() {
       }
     } else {
       updateGoal(goalId, { ...changes, steps, warning: "" });
-      showToast("Goal updated");
+      flagPlanSaved(goalId);
     }
     router.back();
   };

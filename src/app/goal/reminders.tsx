@@ -13,6 +13,7 @@ import {
   Text,
   View,
 } from "react-native";
+import * as Notifications from "expo-notifications";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Chip from "../../components/Chip";
 import { formStyles } from "../../components/GoalFields";
@@ -26,8 +27,10 @@ import TimePickerModal, {
   type TimeOfDay,
 } from "../../components/TimePickerModal";
 import { checkInStep, getPlan, getReminders } from "../../data/planStore";
+import { getSettings, updateSettings } from "../../data/settingsStore";
 import {
   clearGoalReminders,
+  syncAllReminders,
   goalTitle as titleFor,
   saveGoalReminders,
 } from "../../lib/reminderSync";
@@ -80,6 +83,26 @@ export default function RemindersScreen() {
     );
   };
 
+  // Notifications are off for the app: say how to turn them on, with a shortcut to Settings.
+  // The note on the screen stays as a reminder after the alert is closed.
+  const showDenied = () => {
+    setDenied(true);
+    Alert.alert(
+      "Turn on notifications",
+      "Notifications are turned off for this app, so Trunk can’t send reminders. Turn them on in Settings, then come back and try again.",
+      [
+        { text: "Not now", style: "cancel" },
+        { text: "Open Settings", onPress: () => Linking.openSettings() },
+      ],
+    );
+  };
+  // Something failed: if it's because notifications are off, explain that instead.
+  const showError = async (title: string) => {
+    const { granted } = await Notifications.getPermissionsAsync().catch(() => ({ granted: true }));
+    if (!granted) showDenied();
+    else Alert.alert(title, "Please try again.");
+  };
+
   // When editing, go back to the plan; after creating a goal, go home.
   const finish = () => (editing ? router.back() : router.dismissAll());
 
@@ -87,14 +110,38 @@ export default function RemindersScreen() {
   // Tapping it opens the check-in.
   const plan = getPlan(goalId);
   const nextStep = plan ? checkInStep(plan) : undefined;
-  const test = async () => {
-    if (!plan || !nextStep) return;
-    if (!(await ensurePermission())) {
-      setDenied(true);
+  // "Allow notifications" is off in Settings: ask before turning it back on, as setting
+  // reminders does, instead of sending anyway.
+  const test = () => {
+    if (!getSettings().notificationsEnabled) {
+      Alert.alert(
+        "Notifications are off",
+        "“Allow notifications” is off in Trunk’s Settings. Turn it on to send a test reminder?",
+        [
+          { text: "Not now", style: "cancel" },
+          {
+            text: "Turn on",
+            onPress: async () => {
+              updateSettings({ notificationsEnabled: true });
+              await syncAllReminders().catch(() => {});
+              sendTest();
+            },
+          },
+        ],
+      );
       return;
     }
-    await sendTestReminder(plan.id, plan.goal, nextStep.title);
-    showToast("Test reminder sent. Tap it to check in.");
+    sendTest();
+  };
+  const sendTest = async () => {
+    if (!plan || !nextStep) return;
+    try {
+      if (!(await ensurePermission())) return showDenied();
+      await sendTestReminder(plan.id, plan.goal, nextStep.title);
+      showToast("Test reminder sent. Tap it to check in.");
+    } catch {
+      await showError("Couldn’t send a test reminder");
+    }
   };
 
   const turnOff = async () => {
@@ -106,17 +153,14 @@ export default function RemindersScreen() {
     if (!goalTitle) return finish();
     setBusy(true);
     try {
-      if (!(await ensurePermission())) {
-        setDenied(true);
-        return;
-      }
+      if (!(await ensurePermission())) return showDenied();
       await saveGoalReminders(goalId, days, time);
       showToast(
         editing ? "Reminders saved" : "All set! Your plan is on Today.",
       );
       finish();
     } catch {
-      Alert.alert("Couldn’t set reminders", "Please try again.");
+      await showError("Couldn’t set reminders");
     } finally {
       setBusy(false);
     }
