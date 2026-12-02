@@ -4,7 +4,7 @@
 // EXPO_PUBLIC_ variables are bundled into the app, so anyone with the app can read the key.
 // That's fine for a class prototype; a shipped app should call the LLM from its own server instead.
 import { z } from "zod";
-import { toISODate } from "./dates";
+import { parseISODate, startOfDay, toISODate } from "./dates";
 
 export type GoalInput = {
   goal: string;
@@ -72,9 +72,20 @@ Reply with only a JSON object, no other text, in exactly this shape:
 const REFINE = `${SYSTEM.slice(0, SYSTEM.indexOf("Reply with only"))}
 You already made a plan and the person has feedback. Rewrite the plan to follow their
 feedback closely, keeping what they didn't ask to change. Return the whole plan.
+If the feedback changes what the goal itself is (a new destination, distance, skill or
+amount), set "goal" to the goal's name rewritten to match, in the same style and about the
+same length as the current one ("Plan trip to Japan" -> "Plan trip to Korea"). Otherwise
+set "goal" to "".
+If the feedback asks for a different deadline, set "deadline" to the new date as YYYY-MM-DD
+(work out the date from today if they say "two weeks later" or "end of January") and spread
+every step's due date to fit it, with the last step due on the new deadline. Otherwise set
+"deadline" to "".
+If the feedback asks for a different amount of time per day, set "commitment" to it as
+"N min/day" in whole minutes ("1 hour a day" -> "60 min/day") and make each step's work fit
+that much time. Otherwise set "commitment" to "".
 
 Reply with only a JSON object, no other text, in exactly this shape:
-{"reply": "One friendly sentence under 25 words saying what you changed.", "warning": "", "steps": [{"title": "…", "detail": "…", "dueDate": "YYYY-MM-DD"}]}
+{"reply": "One friendly sentence under 25 words saying what you changed.", "goal": "", "deadline": "", "commitment": "", "warning": "", "steps": [{"title": "…", "detail": "…", "dueDate": "YYYY-MM-DD"}]}
 (For an ongoing habit, every "dueDate" is "".)`;
 
 // Free models sometimes wrap JSON in ``` fences or add a sentence around it.
@@ -212,17 +223,28 @@ export async function generatePlan(
 
 const RefineSchema = z.object({
   reply: z.string().min(1),
+  goal: z.string().optional(),
+  deadline: z.string().optional(),
+  commitment: z.string().optional(),
   warning: z.string().optional(),
   steps: z.array(StepSchema).min(1),
 });
 
 // Rewrites a plan from the person's feedback ("I can only run on weekends").
-// Returns the new steps and a one-sentence reply to show them.
+// Returns the new steps and a one-sentence reply to show them. When the feedback changes the
+// goal's name, deadline or time per day, those come back too (otherwise undefined).
 export async function refinePlan(
   input: GoalInput,
   steps: (PlanStep & { completedOn?: string })[],
   feedback: string,
-): Promise<{ reply: string; warning: string; steps: PlanStep[] }> {
+): Promise<{
+  reply: string;
+  goal?: string;
+  deadline?: Date;
+  commitment?: string;
+  warning: string;
+  steps: PlanStep[];
+}> {
   const reply = await askModel(
     REFINE,
     [
@@ -234,9 +256,23 @@ export async function refinePlan(
   const parsed = RefineSchema.safeParse(reply);
   if (!parsed.success)
     throw new Error("Couldn't read the new plan. Please try again.");
+  const { goal, deadline, commitment } = parsed.data;
+  // Only a real date from today on counts as a new deadline.
+  const newDeadline = parseISODate(deadline ?? "");
+  const validDeadline =
+    newDeadline && newDeadline >= startOfDay(new Date()) ? newDeadline : undefined;
+  // Whole minutes per day, in the same "45 min/day" form the goal form uses.
+  const minutes = Number(/^\s*(\d+)\s*min\/day\s*$/.exec(commitment ?? "")?.[1]);
   return {
     ...parsed.data,
-    steps: fitDates(input.deadline, parsed.data.steps),
+    goal: goal?.trim() || undefined,
+    deadline: validDeadline,
+    commitment:
+      minutes > 0 && `${minutes} min/day` !== input.commitment
+        ? `${minutes} min/day`
+        : undefined,
+    // A habit that gets a deadline keeps the steps' new due dates.
+    steps: fitDates(validDeadline ?? input.deadline, parsed.data.steps),
     warning: parsed.data.warning ?? "",
   };
 }
