@@ -1,7 +1,7 @@
-// Time picker for reminder times and quiet hours, using the native wheel from
-// @react-native-community/datetimepicker (hour, minute and AM/PM wheels).
-// iOS: the wheel sits in a bottom sheet with Set and Cancel buttons.
-// Android: the system's spinner-style time dialog opens on its own, relabelled Set/Cancel.
+// Time picker for reminder times and quiet hours: hour, minute and AM/PM wheels in a
+// bottom sheet with Set and Cancel buttons.
+// iOS: the native wheel from @react-native-community/datetimepicker.
+// Android: the system picker is a plain dialog, so WheelTimePicker draws the same wheels.
 import RNDateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import {
@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius, weight } from "../theme";
 import PrimaryButton from "./PrimaryButton";
+import WheelTimePicker from "./WheelTimePicker";
 
 export type TimeOfDay = { hour: number; minute: number }; // 24-hour clock
 
@@ -48,26 +49,14 @@ export default function TimePickerModal({
   onSelect,
   onClose,
 }: Props) {
-  if (Platform.OS === "android") {
-    // Rendering the picker opens the system dialog; the parent hides it again on select/close.
-    return visible ? (
-      <RNDateTimePicker
-        mode="time"
-        display="spinner"
-        value={toDate(value)}
-        positiveButton={{ label: "Set" }}
-        negativeButton={{ label: "Cancel" }}
-        onValueChange={(_, date) => onSelect(fromDate(date))}
-        onDismiss={onClose}
-      />
-    ) : null;
-  }
-
   return (
     <Modal
       visible={visible}
       transparent
       animationType="slide"
+      // Android: the dimmed backdrop also covers the status bar and the bottom bar.
+      statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={onClose}
     >
       <Pressable
@@ -78,7 +67,7 @@ export default function TimePickerModal({
       />
       {/* Mounted fresh each time the sheet opens, so the wheels start at `value`. */}
       {visible && (
-        <IOSSheet value={value} onSelect={onSelect} onCancel={onClose} />
+        <Sheet value={value} onSelect={onSelect} onCancel={onClose} />
       )}
     </Modal>
   );
@@ -90,9 +79,9 @@ type SheetProps = {
   onCancel: () => void;
 };
 
-function IOSSheet({ value, onSelect, onCancel }: SheetProps) {
+function Sheet({ value, onSelect, onCancel }: SheetProps) {
   const insets = useSafeAreaInsets();
-  const [date, setDate] = useState(() => toDate(value));
+  const [time, setTime] = useState(value);
 
   return (
     <View
@@ -100,20 +89,24 @@ function IOSSheet({ value, onSelect, onCancel }: SheetProps) {
       accessibilityViewIsModal
       onAccessibilityEscape={onCancel}
     >
-      <RNDateTimePicker
-        mode="time"
-        display="spinner"
-        themeVariant="light"
-        textColor={colors.text}
-        value={date}
-        onValueChange={(_, d) => setDate(d)}
-        style={styles.picker}
-        accessibilityLabel="Time"
-      />
+      {Platform.OS === "android" ? (
+        <WheelTimePicker value={time} onChange={setTime} />
+      ) : (
+        <RNDateTimePicker
+          mode="time"
+          display="spinner"
+          themeVariant="light"
+          textColor={colors.text}
+          value={toDate(time)}
+          onValueChange={(_, d) => setTime(fromDate(d))}
+          style={styles.picker}
+          accessibilityLabel="Time"
+        />
+      )}
       <PrimaryButton
         title="Set"
-        accessibilityHint={`Sets the time to ${formatTime(fromDate(date))}`}
-        onPress={() => onSelect(fromDate(date))}
+        accessibilityHint={`Sets the time to ${formatTime(time)}`}
+        onPress={() => onSelect(time)}
       />
       <Pressable
         onPress={onCancel}
@@ -136,7 +129,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 8,
   },
-  picker: { alignSelf: "stretch", marginBottom: 12 },
+  // A set width keeps the native wheels centred when the window is wide (iPad, or the
+  // iPhone app on a Mac through TestFlight): stretched across it, iOS draws them from the
+  // left edge.
+  picker: { width: 320, alignSelf: "center", marginBottom: 12 },
   cancel: { alignSelf: "center", marginTop: 16, paddingVertical: 4 },
   cancelText: {
     fontSize: 16,

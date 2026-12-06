@@ -5,7 +5,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   Linking,
   Pressable,
   ScrollView,
@@ -19,6 +18,7 @@ import Chip from "../../components/Chip";
 import { formStyles } from "../../components/GoalFields";
 import TrunkSays from "../../components/TrunkSays";
 import { showToast } from "../../lib/toast";
+import { showDialog } from "../../lib/dialog";
 import { Clock } from "../../components/Icons";
 import PrimaryButton from "../../components/PrimaryButton";
 import ScreenHeader from "../../components/ScreenHeader";
@@ -87,7 +87,7 @@ export default function RemindersScreen() {
   // The note on the screen stays as a reminder after the alert is closed.
   const showDenied = () => {
     setDenied(true);
-    Alert.alert(
+    showDialog(
       "Turn on notifications",
       "Notifications are turned off for this app, so Trunk can’t send reminders. Turn them on in Settings, then come back and try again.",
       [
@@ -100,7 +100,7 @@ export default function RemindersScreen() {
   const showError = async (title: string) => {
     const { granted } = await Notifications.getPermissionsAsync().catch(() => ({ granted: true }));
     if (!granted) showDenied();
-    else Alert.alert(title, "Please try again.");
+    else showDialog(title, "Please try again.");
   };
 
   // When editing, go back to the plan; after creating a goal, go home.
@@ -114,7 +114,7 @@ export default function RemindersScreen() {
   // reminders does, instead of sending anyway.
   const test = () => {
     if (!getSettings().notificationsEnabled) {
-      Alert.alert(
+      showDialog(
         "Notifications are off",
         "“Allow notifications” is off in Trunk’s Settings. Turn it on to send a test reminder?",
         [

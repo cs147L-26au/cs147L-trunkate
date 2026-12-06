@@ -16,6 +16,7 @@ import { pastWeek } from "../../lib/progress";
 import { useSettings } from "../../data/settingsStore";
 import { reviewedThisWeek, reviewSession } from "../../lib/revisePlan";
 import { colors, radius, weight } from "../../theme";
+import AndroidKeyboardSpace from "../../components/AndroidKeyboardSpace";
 
 const GOOD = ["Went well", "Ahead of plan"];
 const HARD = ["Busy", "Tired", "Too hard", "Weather", "Forgot", "Other"];
@@ -68,105 +69,107 @@ export default function ReviewStepOne() {
     <View style={styles.screen}>
       <ScreenHeader title="Weekly review" />
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
-        <StepIndicator step={1} total={2} />
+      <AndroidKeyboardSpace>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          <StepIndicator step={1} total={2} />
 
-        <TrunkSays
-          message={
-            reviewedOn
-              ? `You already reviewed this week${reviewedOn === "today" ? " today" : ` on ${reviewedOn}`}. Want another look? I’ll tune your plan from where it is now.`
-              : totalActive === 0
-              ? "Let’s look at your week together."
-              : totalDone / totalActive >= 0.7
-                ? `What a week! You did ${totalDone} of ${totalActive} goal-days. Let’s look back.`
-                : totalDone > 0
-                  ? `You showed up ${totalDone} of ${totalActive} goal-days. Every one counts. Let’s look back.`
-                  : "A quiet week happens. Let’s see what got in the way and make next week easier."
-          }
-        />
-
-        <Text style={formStyles.label} accessibilityRole="header">
-          Your last 7 days
-        </Text>
-        <Card style={styles.recap}>
-          {weeks.map(({ plan, days, done, active }, i) => (
-            <View
-              key={plan.id}
-              style={[styles.recapRow, i > 0 && styles.divider]}
-              // Read as one line: the goal, the count, then each day in words.
-              accessible
-              accessibilityLabel={`${plan.goal}: ${done} of ${active} days. ${days
-                .map((d) => `${d.isToday ? "Today" : d.label} ${dayWord(d)}`)
-                .join(", ")}`}
-            >
-              <View style={styles.recapHead}>
-                <Text style={styles.recapGoal} numberOfLines={1}>
-                  {plan.goal}
-                </Text>
-                <Text style={styles.recapCount}>
-                  {done} of {active} days
-                </Text>
-              </View>
-              <View style={styles.dots}>
-                {days.map((d) => (
-                  <View key={d.iso} style={styles.dotCol}>
-                    <View
-                      style={[
-                        styles.dot,
-                        !d.active && styles.dotOff,
-                        d.kind === "done" && styles.dotDone,
-                        d.kind === "short" && styles.dotShort,
-                      ]}
-                    />
-                    <Text
-                      style={[styles.dotLabel, d.isToday && styles.dotToday]}
-                    >
-                      {d.isToday ? "Today" : d.label.charAt(0)}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ))}
-        </Card>
-
-        <Text style={styles.question} accessibilityRole="header">
-          How did this week go?
-        </Text>
-        <Text style={[formStyles.hint, { marginTop: -8 }]}>
-          Pick any that fit.
-        </Text>
-        <View style={styles.chips}>
-          {[...GOOD, ...HARD].map((reason) => (
-            <Chip
-              key={reason}
-              label={reason}
-              selected={selected.includes(reason)}
-              onPress={() => toggle(reason)}
-            />
-          ))}
-        </View>
-
-        <View>
-          <Text style={formStyles.label} accessibilityRole="header">
-            Anything else?
-          </Text>
-          <TextInput
-            style={styles.input}
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="Optional, e.g. I have exams next week"
-            accessibilityLabel="Anything else about your week? Optional"
-            placeholderTextColor={colors.muted}
-            multiline
-            textAlignVertical="top"
+          <TrunkSays
+            message={
+              reviewedOn
+                ? `You already reviewed this week${reviewedOn === "today" ? " today" : ` on ${reviewedOn}`}. Want another look? I’ll tune your plan from where it is now.`
+                : totalActive === 0
+                ? "Let’s look at your week together."
+                : totalDone / totalActive >= 0.7
+                  ? `What a week! You did ${totalDone} of ${totalActive} goal-days. Let’s look back.`
+                  : totalDone > 0
+                    ? `You showed up ${totalDone} of ${totalActive} goal-days. Every one counts. Let’s look back.`
+                    : "A quiet week happens. Let’s see what got in the way and make next week easier."
+            }
           />
-        </View>
-      </ScrollView>
+
+          <Text style={formStyles.label} accessibilityRole="header">
+            Your last 7 days
+          </Text>
+          <Card style={styles.recap}>
+            {weeks.map(({ plan, days, done, active }, i) => (
+              <View
+                key={plan.id}
+                style={[styles.recapRow, i > 0 && styles.divider]}
+                // Read as one line: the goal, the count, then each day in words.
+                accessible
+                accessibilityLabel={`${plan.goal}: ${done} of ${active} days. ${days
+                  .map((d) => `${d.isToday ? "Today" : d.label} ${dayWord(d)}`)
+                  .join(", ")}`}
+              >
+                <View style={styles.recapHead}>
+                  <Text style={styles.recapGoal} numberOfLines={1}>
+                    {plan.goal}
+                  </Text>
+                  <Text style={styles.recapCount}>
+                    {done} of {active} days
+                  </Text>
+                </View>
+                <View style={styles.dots}>
+                  {days.map((d) => (
+                    <View key={d.iso} style={styles.dotCol}>
+                      <View
+                        style={[
+                          styles.dot,
+                          !d.active && styles.dotOff,
+                          d.kind === "done" && styles.dotDone,
+                          d.kind === "short" && styles.dotShort,
+                        ]}
+                      />
+                      <Text
+                        style={[styles.dotLabel, d.isToday && styles.dotToday]}
+                      >
+                        {d.isToday ? "Today" : d.label.charAt(0)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ))}
+          </Card>
+
+          <Text style={styles.question} accessibilityRole="header">
+            How did this week go?
+          </Text>
+          <Text style={[formStyles.hint, { marginTop: -8 }]}>
+            Pick any that fit.
+          </Text>
+          <View style={styles.chips}>
+            {[...GOOD, ...HARD].map((reason) => (
+              <Chip
+                key={reason}
+                label={reason}
+                selected={selected.includes(reason)}
+                onPress={() => toggle(reason)}
+              />
+            ))}
+          </View>
+
+          <View>
+            <Text style={formStyles.label} accessibilityRole="header">
+              Anything else?
+            </Text>
+            <TextInput
+              style={styles.input}
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Optional, e.g. I have exams next week"
+              accessibilityLabel="Anything else about your week? Optional"
+              placeholderTextColor={colors.muted}
+              multiline
+              textAlignVertical="top"
+            />
+          </View>
+        </ScrollView>
+      </AndroidKeyboardSpace>
 
       <ScreenFooter
         title="Next"

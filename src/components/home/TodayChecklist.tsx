@@ -6,10 +6,11 @@
 // Screen readers hear each row as one checkbox with everything on it, and can reach the
 // 5-minute version and "Move to tomorrow" as actions on the row (swipe up/down on iOS)
 // as well as from the ⋯ button.
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { CheckInKind } from "../../data/completionStore";
 import { SHORT_VERSION_MINUTES } from "../../lib/progress";
 import { hidden } from "../../lib/a11y";
+import { showDialog } from "../../lib/dialog";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
 import { ArrowRight, Check } from "../Icons";
@@ -69,7 +70,7 @@ export default function TodayChecklist({ items }: { items: ChecklistItem[] }) {
 function Row({ item, divider }: { item: ChecklistItem; divider: boolean }) {
   const { checkIn } = item;
   const options = () =>
-    Alert.alert(item.title, "Short on time today? That’s okay.", [
+    showDialog(item.title, "Short on time today? That’s okay.", [
       {
         text: `I did a ${SHORT_VERSION_MINUTES}-minute version`,
         onPress: item.onShort,
@@ -201,7 +202,15 @@ const styles = StyleSheet.create({
   circleDone: { backgroundColor: colors.green, borderColor: colors.green },
   circleShort: { backgroundColor: colors.greenSoft, borderColor: colors.green },
   circleMoved: { backgroundColor: colors.goldSoft, borderColor: colors.gold },
-  short: { fontSize: 14, fontWeight: weight.bold, color: colors.green },
+  // Android adds space above text for accents, which pushes "½" off-center; trim it.
+  short: {
+    fontSize: 14,
+    lineHeight: 16,
+    fontWeight: weight.bold,
+    color: colors.green,
+    includeFontPadding: false,
+    textAlignVertical: "center",
+  },
   text: { flex: 1, gap: 3 },
   title: { fontSize: 18, fontWeight: weight.semibold, color: colors.text },
   titleSettled: { color: colors.muted, textDecorationLine: "line-through" },

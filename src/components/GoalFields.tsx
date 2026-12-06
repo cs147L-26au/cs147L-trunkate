@@ -12,7 +12,7 @@ import {
 import { colors, radius, weight } from "../theme";
 import Chip from "./Chip";
 import DatePickerModal from "./DatePickerModal";
-import { CalendarIcon } from "./Icons";
+import { CalendarIcon, Check } from "./Icons";
 
 export const COMMITMENT_OPTIONS = [
   "5 min/day",
@@ -129,7 +129,7 @@ export default function GoalFields({
           accessibilityState={{ checked: value.ongoing }}
         >
           <View style={[styles.box, value.ongoing && styles.boxOn]}>
-            {value.ongoing && <Text style={styles.boxMark}>✓</Text>}
+            {value.ongoing && <Check size={12} />}
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.checkText}>No end date</Text>
@@ -258,7 +258,6 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  boxMark: { color: "#FFFFFF", fontSize: 14, fontWeight: weight.bold },
   checkText: { fontSize: 16, fontWeight: weight.medium, color: colors.text },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   otherRow: {

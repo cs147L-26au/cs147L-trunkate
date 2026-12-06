@@ -241,7 +241,15 @@ function NotTodaySheet({
     // animationType="none": the sheet and the dimming animate themselves. With the
     // Modal's own fade, the phone ignores touches until that fade finishes, so the
     // sheet couldn't be grabbed while it was still sliding up.
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="none"
+      // Android: the dimmed backdrop also covers the status bar and the bottom bar.
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}
+    >
       {/* Gestures inside a Modal need their own root view. */}
       <GestureHandlerRootView style={{ flex: 1 }}>
       {/* The drag covers the whole screen: the sheet and the dimmed space above it. */}

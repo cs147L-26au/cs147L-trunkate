@@ -6,11 +6,13 @@ import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import LoadingScreen from "../components/LoadingScreen";
 import SignIn from "../components/SignIn";
+import Dialog from "../components/Dialog";
 import Toast from "../components/Toast";
 import Walkthrough from "../components/Walkthrough";
 import { useSettings } from "../data/settingsStore";
 import { checkInStep, getPlan } from "../data/planStore";
 import { SNOOZE_ACTION, snoozeReminder } from "../lib/reminders";
+import { showToast } from "../lib/toast";
 import { restoreSession, useSunetId, useWalkthrough } from "../lib/session";
 import { colors } from "../theme";
 // Registers how reminders appear while the app is open.
@@ -36,7 +38,13 @@ export default function RootLayout() {
     const { actionIdentifier, notification } = response;
     Notifications.clearLastNotificationResponseAsync?.();
     if (actionIdentifier === SNOOZE_ACTION) {
-      snoozeReminder(notification.request.content);
+      // Android leaves a notification up after one of its buttons is pressed, so clear it.
+      Notifications.dismissNotificationAsync(notification.request.identifier).catch(
+        () => {},
+      );
+      snoozeReminder(notification.request.content)
+        .then(() => showToast("Okay! I’ll remind you again in an hour."))
+        .catch(() => showToast("Couldn’t set that reminder. Please try again."));
       return;
     }
     const goalId = notification.request.content.data?.goalId;
@@ -85,6 +93,7 @@ export default function RootLayout() {
         </Stack>
       )}
       <Toast />
+      <Dialog />
     </SafeAreaProvider>
   );
 }
