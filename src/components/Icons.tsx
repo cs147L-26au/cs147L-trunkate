@@ -196,6 +196,43 @@ export function ChevronRight({ color = colors.primary, size = 12 }: IconProps) {
   );
 }
 
+// "Moved to tomorrow": a line with an arrowhead, centered in a size x size box. Drawn
+// with Views because the "→" character sits off-center in Android's font.
+export function ArrowRight({ color = colors.gold, size = 12 }: IconProps) {
+  const stroke = 2;
+  const head = size * 0.5; // the arrowhead's square, turned 45°
+  // Its right corner is the arrow's tip, at the box's right edge.
+  const headCenter = size - head * Math.SQRT1_2 - stroke / 2;
+  return (
+    <View style={{ width: size, height: size }}>
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          right: stroke / 2,
+          top: (size - stroke) / 2,
+          height: stroke,
+          borderRadius: stroke / 2,
+          backgroundColor: color,
+        }}
+      />
+      <View
+        style={{
+          position: "absolute",
+          left: headCenter - head / 2,
+          top: (size - head) / 2,
+          width: head,
+          height: head,
+          borderTopWidth: stroke,
+          borderRightWidth: stroke,
+          borderColor: color,
+          transform: [{ rotate: "45deg" }],
+        }}
+      />
+    </View>
+  );
+}
+
 export function ListIcon({ color = colors.text }: IconProps) {
   return (
     <View style={{ gap: 4 }}>
