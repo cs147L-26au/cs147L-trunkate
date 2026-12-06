@@ -21,6 +21,7 @@ import {
 } from "../../data/planStore";
 import { toISODate } from "../../lib/dates";
 import { refinePlan } from "../../lib/generatePlan";
+import AndroidKeyboardSpace from "../../components/AndroidKeyboardSpace";
 import { flagPlanSaved } from "../../lib/planSaved";
 import { announce } from "../../lib/a11y";
 import { colors, weight } from "../../theme";
@@ -107,19 +108,21 @@ export default function EditGoal() {
   return (
     <View style={styles.screen}>
       <ScreenHeader title="Edit goal" />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
-        <GoalFields value={values} onChange={setValues} />
+      <AndroidKeyboardSpace>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          <GoalFields value={values} onChange={setValues} />
 
-        {error && (
-          <Text style={styles.error} accessibilityRole="alert">
-            {error}
-          </Text>
-        )}
-      </ScrollView>
+          {error && (
+            <Text style={styles.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          )}
+        </ScrollView>
+      </AndroidKeyboardSpace>
 
       <View
         style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}

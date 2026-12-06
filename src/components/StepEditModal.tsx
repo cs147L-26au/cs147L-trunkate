@@ -5,7 +5,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -59,11 +58,14 @@ export default function StepEditModal({
       visible={visible}
       transparent
       animationType="slide"
+      // Android: the dimmed backdrop also covers the status bar and the bottom bar.
+      statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
         {/* With the keyboard up, the first tap outside only closes the keyboard so edits aren't lost. */}
         <Pressable

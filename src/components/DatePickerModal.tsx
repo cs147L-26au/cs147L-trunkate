@@ -73,6 +73,9 @@ export default function DatePickerModal({
       visible={visible}
       transparent
       animationType="slide"
+      // Android: the dimmed backdrop also covers the status bar and the bottom bar.
+      statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={onClose}
     >
       <Pressable

@@ -4,7 +4,6 @@ import * as Notifications from "expo-notifications";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
 import {
-  Alert,
   Linking,
   Pressable,
   ScrollView,
@@ -23,6 +22,7 @@ import { syncAllReminders } from "../../lib/reminderSync";
 import { setWalkthrough, signOut, useSunetId } from "../../lib/session";
 import { startOver } from "../../lib/startOver";
 import { hidden } from "../../lib/a11y";
+import { showDialog } from "../../lib/dialog";
 import { colors, radius, weight } from "../../theme";
 
 export default function SettingsScreen() {
@@ -41,7 +41,7 @@ export default function SettingsScreen() {
   const toggleNotifications = async (on: boolean) => {
     if (on) {
       if (!(await ensurePermission())) {
-        Alert.alert(
+        showDialog(
           "Notifications are off",
           "Turn on notifications for this app in your phone’s Settings.",
           [
@@ -58,7 +58,7 @@ export default function SettingsScreen() {
   };
 
   const confirmStartOver = () =>
-    Alert.alert(
+    showDialog(
       "Start over?",
       "This deletes all your goals, reminders and progress, and resets your settings. It can’t be undone.",
       [
@@ -151,7 +151,7 @@ export default function SettingsScreen() {
           <PrimaryButton
             title="Sign out"
             onPress={() =>
-              Alert.alert("Sign out?", undefined, [
+              showDialog("Sign out?", undefined, [
                 { text: "Cancel", style: "cancel" },
                 { text: "Sign out", style: "destructive", onPress: signOut },
               ])

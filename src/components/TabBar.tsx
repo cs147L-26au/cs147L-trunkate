@@ -35,7 +35,8 @@ export default function TabBar({
             accessibilityState={{ selected: active, disabled: !target }}
           >
             {/* Icon with its name underneath; the active tab sits in a lavender highlight */}
-            <View style={[styles.highlight, active && styles.active]}>
+            <View style={styles.highlight}>
+              <View style={[styles.fill, active && styles.fillOn]} />
               <Icon color={active ? colors.primary : colors.text} />
               <Text style={[styles.label, active && styles.activeLabel]}>
                 {label}
@@ -64,9 +65,20 @@ const styles = StyleSheet.create({
     minWidth: 84,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: radius.md,
   },
-  active: { backgroundColor: colors.lavender },
+  // The lavender highlight is on every tab and only shown on the active one. Android drops
+  // a view's rounded corners when its background colour changes, so the colour never does.
+  fill: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: radius.md,
+    backgroundColor: colors.lavender,
+    opacity: 0,
+  },
+  fillOn: { opacity: 1 },
   label: { fontSize: 13, fontWeight: weight.medium, color: colors.text },
   activeLabel: { color: colors.heading, fontWeight: weight.semibold },
 });

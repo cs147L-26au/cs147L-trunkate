@@ -48,6 +48,7 @@ import {
   useReminders,
 } from "../../data/planStore";
 import { refinePlan } from "../../lib/generatePlan";
+import AndroidKeyboardSpace from "../../components/AndroidKeyboardSpace";
 import { checkInsByStep } from "../../lib/progress";
 import { describeReminders } from "../../lib/reminders";
 import {
@@ -235,203 +236,205 @@ export default function PlanGoal() {
         subtitle={isDraft ? "Step 2 of 3" : undefined}
       />
 
-      <ScrollView
-        ref={scrollRef}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
-        <View style={styles.intro}>
-          <Text style={styles.title} accessibilityRole="header">
-            {plan.goal}
-          </Text>
-          <Text style={styles.meta}>
-            {plan.deadline
-              ? `${planLength(plan.createdAt, plan.deadline)} · ends ${formatShortDate(plan.deadline)}`
-              : "Ongoing habit"}{" "}
-            · {plan.commitment}
-          </Text>
-          <Pressable
-            onPress={editGoal}
-            hitSlop={8}
-            style={styles.editGoal}
-            accessibilityRole="button"
-            accessibilityLabel="Edit goal"
-            accessibilityHint="Change the goal’s name, deadline or time per day"
-          >
-            <Pencil color={colors.primary} size={14} />
-            <Text style={styles.editGoalText}>Edit goal</Text>
-          </Pressable>
-        </View>
-
-        <SavedBanner showKey={savedKey} />
-
-        {plan.warning ? (
-          <TrunkSays message={plan.warning} tone="gold" size={48}>
+      <AndroidKeyboardSpace>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
+          <View style={styles.intro}>
+            <Text style={styles.title} accessibilityRole="header">
+              {plan.goal}
+            </Text>
+            <Text style={styles.meta}>
+              {plan.deadline
+                ? `${planLength(plan.createdAt, plan.deadline)} · ends ${formatShortDate(plan.deadline)}`
+                : "Ongoing habit"}{" "}
+              · {plan.commitment}
+            </Text>
             <Pressable
               onPress={editGoal}
               hitSlop={8}
+              style={styles.editGoal}
               accessibilityRole="button"
+              accessibilityLabel="Edit goal"
+              accessibilityHint="Change the goal’s name, deadline or time per day"
             >
-              <Text style={styles.editGoalText}>Change time or deadline</Text>
+              <Pencil color={colors.primary} size={14} />
+              <Text style={styles.editGoalText}>Edit goal</Text>
             </Pressable>
-          </TrunkSays>
-        ) : null}
+          </View>
 
-        <Card style={styles.feedback}>
-          <Text style={styles.feedbackTitle} accessibilityRole="header">
-            Want changes?
-          </Text>
-          <Text style={styles.hint}>
-            Tell me in your own words and I’ll rework the steps.
-          </Text>
-          <TextInput
-            style={styles.feedbackInput}
-            value={feedback}
-            onChangeText={setFeedback}
-            placeholder="e.g. I can only run on weekends, and make week 1 easier"
-            placeholderTextColor={colors.muted}
-            multiline
-            textAlignVertical="top"
-            editable={!refining}
-            accessibilityLabel="Feedback on your plan"
-            accessibilityHint="Tell Trunk in your own words, then choose Revise plan"
-          />
-          {refineError && (
-            <Text style={styles.error} accessibilityRole="alert">
-              {refineError}
-            </Text>
-          )}
-          {refining ? (
-            <View style={styles.refining}>
-              <Text style={styles.hint}>Reworking your plan</Text>
-              <BouncingDots style={styles.inlineDots} />
-            </View>
-          ) : (
-            <PrimaryButton
-              variant="secondary"
-              title="Revise plan"
-              onPress={revise}
-              disabled={!feedback.trim()}
-            />
-          )}
-        </Card>
+          <SavedBanner showKey={savedKey} />
 
-        {reply && <TrunkSays message={reply} size={48} cheerKey={savedKey} />}
-
-        <Text style={styles.stepsHint}>
-          {habit
-            ? "These tasks repeat: do one a day and they come around again. Tap the pencil to edit any task."
-            : "Tap the pencil to edit any step."}
-        </Text>
-        {steps.map((s, i) => {
-          const due = parseISODate(s.dueDate);
-          const done = isStepDone(plan, s);
-          return (
-            <NextStepCard
-              key={s.id}
-              number={i + 1}
-              title={s.title}
-              detail={s.detail}
-              weeks={stepWeeks(plan, i)}
-              checkIns={
-                habit
-                  ? done
-                    ? undefined
-                    : lastDoneLabel(s.completedOn)
-                  : checkInLabel(
-                      s.id,
-                      // Started: its date has come, or it's the step being worked on now.
-                      s.id === current?.id ||
-                        (!!due && due < startOfDay(new Date())),
-                    )
-              }
-              completedNote={
-                habit
-                  ? done
-                    ? "Done today"
-                    : undefined
-                  : completedLabel(s.completedOn)
-              }
-              // A habit's task done today comes around again, so it isn't crossed out.
-              crossedOut={!habit}
-              overdueNote={isOverdue(plan, s) ? overdueLabel(s) : undefined}
-              due={
-                habit
-                  ? `Repeats · ${perSession} a session`
-                  : due
-                    ? `Due ${formatShortDate(due)} · ${perSession} a session`
-                    : undefined
-              }
-              // A draft's steps can't be done yet; it isn't on Today until it's saved.
-              // Completing a step checks the goal off on Today too (data/checkOff.ts).
-              onToggleComplete={
-                isDraft
-                  ? undefined
-                  : () => {
-                      if (done) reopenStep(goalId, s.id);
-                      else checkOffStep(goalId, s.id);
-                      announce(
-                        `${s.title} marked ${done ? "not complete" : "complete"}`,
-                      );
-                    }
-              }
-              onEdit={() => setEditing(s.id)}
-            />
-          );
-        })}
-
-        <Pressable
-          onPress={() => setEditing("new")}
-          hitSlop={8}
-          style={styles.add}
-          accessibilityRole="button"
-          accessibilityLabel={habit ? "Add task" : "Add step"}
-        >
-          <Text style={styles.addText}>+ Add step</Text>
-        </Pressable>
-
-        {!isDraft && (
-          <Card style={styles.reminders}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.remindersLabel}>Reminders</Text>
-              <Text
-                style={[
-                  styles.remindersValue,
-                  !reminders && styles.remindersNone,
-                ]}
+          {plan.warning ? (
+            <TrunkSays message={plan.warning} tone="gold" size={48}>
+              <Pressable
+                onPress={editGoal}
+                hitSlop={8}
+                accessibilityRole="button"
               >
-                {reminders
-                  ? describeReminders(reminders.days, reminders.time)
-                  : "No reminders"}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() =>
-                router.push({
-                  pathname: "/goal/reminders",
-                  params: { goalId, mode: "edit" },
-                })
-              }
-              hitSlop={8}
-              style={styles.remindersEdit}
-              accessibilityRole="button"
-              accessibilityLabel={
-                reminders ? "Edit reminders" : "Set up reminders"
-              }
-            >
-              <Pencil color={colors.muted} size={18} />
-            </Pressable>
-          </Card>
-        )}
+                <Text style={styles.editGoalText}>Change time or deadline</Text>
+              </Pressable>
+            </TrunkSays>
+          ) : null}
 
-        <View style={{ paddingBottom: insets.bottom }}>
-          <PrimaryButton
-            title={isDraft ? "Save plan" : "Done"}
-            onPress={savePlanAndExit}
-          />
-        </View>
-      </ScrollView>
+          <Card style={styles.feedback}>
+            <Text style={styles.feedbackTitle} accessibilityRole="header">
+              Want changes?
+            </Text>
+            <Text style={styles.hint}>
+              Tell me in your own words and I’ll rework the steps.
+            </Text>
+            <TextInput
+              style={styles.feedbackInput}
+              value={feedback}
+              onChangeText={setFeedback}
+              placeholder="e.g. I can only run on weekends, and make week 1 easier"
+              placeholderTextColor={colors.muted}
+              multiline
+              textAlignVertical="top"
+              editable={!refining}
+              accessibilityLabel="Feedback on your plan"
+              accessibilityHint="Tell Trunk in your own words, then choose Revise plan"
+            />
+            {refineError && (
+              <Text style={styles.error} accessibilityRole="alert">
+                {refineError}
+              </Text>
+            )}
+            {refining ? (
+              <View style={styles.refining}>
+                <Text style={styles.hint}>Reworking your plan</Text>
+                <BouncingDots style={styles.inlineDots} />
+              </View>
+            ) : (
+              <PrimaryButton
+                variant="secondary"
+                title="Revise plan"
+                onPress={revise}
+                disabled={!feedback.trim()}
+              />
+            )}
+          </Card>
+
+          {reply && <TrunkSays message={reply} size={48} cheerKey={savedKey} />}
+
+          <Text style={styles.stepsHint}>
+            {habit
+              ? "These tasks repeat: do one a day and they come around again. Tap the pencil to edit any task."
+              : "Tap the pencil to edit any step."}
+          </Text>
+          {steps.map((s, i) => {
+            const due = parseISODate(s.dueDate);
+            const done = isStepDone(plan, s);
+            return (
+              <NextStepCard
+                key={s.id}
+                number={i + 1}
+                title={s.title}
+                detail={s.detail}
+                weeks={stepWeeks(plan, i)}
+                checkIns={
+                  habit
+                    ? done
+                      ? undefined
+                      : lastDoneLabel(s.completedOn)
+                    : checkInLabel(
+                        s.id,
+                        // Started: its date has come, or it's the step being worked on now.
+                        s.id === current?.id ||
+                          (!!due && due < startOfDay(new Date())),
+                      )
+                }
+                completedNote={
+                  habit
+                    ? done
+                      ? "Done today"
+                      : undefined
+                    : completedLabel(s.completedOn)
+                }
+                // A habit's task done today comes around again, so it isn't crossed out.
+                crossedOut={!habit}
+                overdueNote={isOverdue(plan, s) ? overdueLabel(s) : undefined}
+                due={
+                  habit
+                    ? `Repeats · ${perSession} a session`
+                    : due
+                      ? `Due ${formatShortDate(due)} · ${perSession} a session`
+                      : undefined
+                }
+                // A draft's steps can't be done yet; it isn't on Today until it's saved.
+                // Completing a step checks the goal off on Today too (data/checkOff.ts).
+                onToggleComplete={
+                  isDraft
+                    ? undefined
+                    : () => {
+                        if (done) reopenStep(goalId, s.id);
+                        else checkOffStep(goalId, s.id);
+                        announce(
+                          `${s.title} marked ${done ? "not complete" : "complete"}`,
+                        );
+                      }
+                }
+                onEdit={() => setEditing(s.id)}
+              />
+            );
+          })}
+
+          <Pressable
+            onPress={() => setEditing("new")}
+            hitSlop={8}
+            style={styles.add}
+            accessibilityRole="button"
+            accessibilityLabel={habit ? "Add task" : "Add step"}
+          >
+            <Text style={styles.addText}>+ Add step</Text>
+          </Pressable>
+
+          {!isDraft && (
+            <Card style={styles.reminders}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.remindersLabel}>Reminders</Text>
+                <Text
+                  style={[
+                    styles.remindersValue,
+                    !reminders && styles.remindersNone,
+                  ]}
+                >
+                  {reminders
+                    ? describeReminders(reminders.days, reminders.time)
+                    : "No reminders"}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: "/goal/reminders",
+                    params: { goalId, mode: "edit" },
+                  })
+                }
+                hitSlop={8}
+                style={styles.remindersEdit}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  reminders ? "Edit reminders" : "Set up reminders"
+                }
+              >
+                <Pencil color={colors.muted} size={18} />
+              </Pressable>
+            </Card>
+          )}
+
+          <View style={{ paddingBottom: insets.bottom }}>
+            <PrimaryButton
+              title={isDraft ? "Save plan" : "Done"}
+              onPress={savePlanAndExit}
+            />
+          </View>
+        </ScrollView>
+      </AndroidKeyboardSpace>
 
       <StepEditModal
         visible={
