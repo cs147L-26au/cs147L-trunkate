@@ -12,7 +12,7 @@ import { SHORT_VERSION_MINUTES } from "../../lib/progress";
 import { hidden } from "../../lib/a11y";
 import { colors, radius, weight } from "../../theme";
 import Card from "../Card";
-import { Check } from "../Icons";
+import { ArrowRight, Check } from "../Icons";
 
 export type ChecklistItem = {
   key: string;
@@ -128,7 +128,7 @@ function Row({ item, divider }: { item: ChecklistItem; divider: boolean }) {
         >
           {checkIn === "done" && <Check size={14} />}
           {checkIn === "short" && <Text style={styles.short}>½</Text>}
-          {checkIn === "moved" && <Text style={styles.moved}>→</Text>}
+          {checkIn === "moved" && <ArrowRight color={colors.gold} size={12} />}
         </View>
         <View style={styles.text}>
           <Text style={[styles.title, checkIn && styles.titleSettled]}>
@@ -202,7 +202,6 @@ const styles = StyleSheet.create({
   circleShort: { backgroundColor: colors.greenSoft, borderColor: colors.green },
   circleMoved: { backgroundColor: colors.goldSoft, borderColor: colors.gold },
   short: { fontSize: 14, fontWeight: weight.bold, color: colors.green },
-  moved: { fontSize: 14, fontWeight: weight.bold, color: colors.gold },
   text: { flex: 1, gap: 3 },
   title: { fontSize: 18, fontWeight: weight.semibold, color: colors.text },
   titleSettled: { color: colors.muted, textDecorationLine: "line-through" },
