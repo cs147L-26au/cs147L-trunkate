@@ -18,6 +18,9 @@ export const WEEKDAYS = [
 export type DayKey = (typeof WEEKDAYS)[number]["key"];
 
 const CHANNEL_ID = "reminders";
+// Android ignores a notification's own "no sound" and uses its channel's settings, so
+// reminders in quiet hours go to a second channel with no sound or vibration.
+const QUIET_CHANNEL_ID = "reminders-quiet";
 const CATEGORY_ID = "goal-reminder";
 export const SNOOZE_ACTION = "snooze";
 
@@ -51,14 +54,29 @@ export async function ensurePermission(): Promise<boolean> {
     (current.canAskAgain &&
       (await Notifications.requestPermissionsAsync()).granted);
   if (!granted) return false;
-  if (Platform.OS === "android") {
-    // If the channel still can't be made, reminders fall back to the default channel.
-    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: "Goal reminders",
-      importance: Notifications.AndroidImportance.DEFAULT,
-    }).catch((e) => console.warn("Couldn't set up the reminders channel", e));
-  }
+  await setUpChannels();
   return true;
+}
+
+// Android only: the normal reminders channel and the silent one for quiet hours. Safe to
+// call again (an existing channel keeps its settings). Needs permission first, see above.
+async function setUpChannels() {
+  if (Platform.OS !== "android") return;
+  // If a channel still can't be made, reminders fall back to the default channel.
+  const warn = (e: unknown) =>
+    console.warn("Couldn't set up the reminders channels", e);
+  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+    name: "Goal reminders",
+    importance: Notifications.AndroidImportance.DEFAULT,
+  }).catch(warn);
+  await Notifications.setNotificationChannelAsync(QUIET_CHANNEL_ID, {
+    name: "Goal reminders (quiet hours)",
+    description: "Reminders during quiet hours: shown without sound or vibration.",
+    importance: Notifications.AndroidImportance.DEFAULT,
+    sound: null,
+    enableVibrate: false,
+    vibrationPattern: null,
+  }).catch(warn);
 }
 
 export async function cancelGoalReminders(ids: string[]) {
@@ -109,6 +127,12 @@ export async function scheduleGoalReminders(opts: {
   silent?: boolean; // no sound, e.g. during quiet hours
 }): Promise<string[]> {
   await cancelGoalReminders(opts.previousIds ?? []);
+  // Reminders are also rescheduled at startup, before any screen asks for permission, so
+  // make sure the channels exist (only possible once notifications are allowed).
+  if (Platform.OS === "android") {
+    const { granted } = await Notifications.getPermissionsAsync();
+    if (granted) await setUpChannels();
+  }
 
   const weekdays = WEEKDAYS.filter((d) => opts.days.includes(d.key)).map(
     (d) => d.weekday,
@@ -125,7 +149,7 @@ export async function scheduleGoalReminders(opts: {
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
-          channelId: CHANNEL_ID,
+          channelId: opts.silent ? QUIET_CHANNEL_ID : CHANNEL_ID,
           weekday,
           hour: opts.time.hour,
           minute: opts.time.minute,
